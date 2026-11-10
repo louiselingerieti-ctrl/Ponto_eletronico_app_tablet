@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - "**/*.g.dart"
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    # Campos privados recebidos por parâmetros nomeados públicos (injeção explícita).
+    prefer_initializing_formals: false
+    avoid_print: true

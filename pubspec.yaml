@@ -1,0 +1,37 @@
+name: ponto_terminal
+description: "Terminal Android autônomo de registro de ponto (offline-first)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+  flutter: 3.47.9
+
+# Versões fixadas (sem ^) de propósito: banco, cifra e protocolo precisam ser reproduzíveis.
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: 3.0.8
+  drift: 2.35.4
+  flutter_secure_storage: 11.2.0
+  meta: 1.19.0
+  path: 1.9.1
+  path_provider: 2.1.6
+  sqlite3: 3.9.1
+  uuid: 4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+  build_runner: 2.17.1
+  drift_dev: 2.35.3
+
+hooks:
+  user_defines:
+    sqlite3:
+      # SQLite3MultipleCiphers: cifra o arquivo inteiro; sem OpenSSL. Licença MIT.
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true
