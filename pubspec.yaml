@@ -1,7 +1,7 @@
 name: ponto_terminal
 description: "Terminal Android autônomo de registro de ponto (offline-first)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.7
@@ -26,6 +26,8 @@ dev_dependencies:
   flutter_lints: 6.0.0
   build_runner: 2.17.1
   drift_dev: 2.35.3
+  # Só nos testes: ES256 real para o ensaio de ponta a ponta com o backend (no app é o Keystore).
+  pointycastle: 4.0.0
 
 hooks:
   user_defines:
@@ -35,3 +37,12 @@ hooks:
 
 flutter:
   uses-material-design: true
+  fonts:
+    # Mesma identidade do app do colaborador (Casa do Futuro). Licença OFL.
+    - family: PublicSans
+      fonts:
+        - asset: assets/fonts/PublicSans-wght.ttf
+    # lucide-static 0.460.0, licença ISC (assets/icons/LUCIDE-LICENSE.txt).
+    - family: Lucide
+      fonts:
+        - asset: assets/icons/lucide.ttf

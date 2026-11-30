@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Ativação, token, configuração e heartbeat com a API do ponto (HTTPS). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="ponto_terminal"
+        android:label="Terminal de ponto"
+        android:usesCleartextTraffic="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

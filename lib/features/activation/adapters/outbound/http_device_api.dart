@@ -1,0 +1,166 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import '../../application/ports/device_api.dart';
+import '../../domain/device_assertion.dart';
+
+/// Cliente HTTP do contrato do terminal (backend `device.contracts.ts`).
+/// Só HTTPS, salvo o próprio computador ou o emulador (10.0.2.2) em desenvolvimento.
+/// Cookie e sessão humana nunca são usados: só `Authorization: Bearer <token do terminal>`.
+class HttpDeviceApi implements DeviceApi {
+  HttpDeviceApi(String baseUrl, {HttpClient? client, this.timeout = const Duration(seconds: 15)})
+      : _base = _validated(baseUrl),
+        _client = client ?? (HttpClient()..connectionTimeout = const Duration(seconds: 10));
+
+  final Uri _base;
+  final HttpClient _client;
+  final Duration timeout;
+
+  static Uri _validated(String raw) {
+    final u = Uri.parse(raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw);
+    const local = {'localhost', '127.0.0.1', '10.0.2.2'};
+    if (u.scheme != 'https' && !(u.scheme == 'http' && local.contains(u.host))) {
+      throw ArgumentError('A API do terminal exige HTTPS (recebido: ${u.scheme}://${u.host}).');
+    }
+    if (u.path.isNotEmpty && u.path != '/') throw ArgumentError('Informe só a origem da API, sem caminho.');
+    return u;
+  }
+
+  void close() => _client.close(force: true);
+
+  DateTime? _serverDate;
+  @override
+  DateTime? get lastServerDate => _serverDate;
+
+  /// Header `Date` tem resolução de 1 s: suficiente perto da tolerância de 5 min do servidor.
+  void _learnServerClock(String? dateHeader) {
+    if (dateHeader == null) return;
+    try {
+      _serverDate = HttpDate.parse(dateHeader);
+    } on HttpException {
+      // header ilegível: mantém a estimativa anterior
+    } on FormatException {
+      // idem
+    }
+  }
+
+  // ---------------------------------------------------------------- rotas
+  @override
+  Future<ActivationResult> activate({required String activationCode, required PublicJwk publicKey, required String appVersion, required String os, String? model, int? sdkInt}) async {
+    final j = await _call('POST', '/v1/devices/activate', body: {
+      'activationCode': activationCode,
+      'devicePublicKey': publicKey.toJson(),
+      'appVersion': appVersion,
+      'platform': {'os': os, 'model': model, 'sdkInt': sdkInt},
+    });
+    return ActivationResult(deviceId: _s(j, 'deviceId'), tenantId: _s(j, 'tenantId'), companyId: _s(j, 'companyId'), establishmentId: _s(j, 'establishmentId'), scopeRevision: _i(j, 'scopeRevision'));
+  }
+
+  @override
+  Future<DeviceToken> token({required String deviceId, required String tenantId, required String signedAssertion}) async {
+    final j = await _call('POST', '/v1/devices/token', body: {'deviceId': deviceId, 'tenantId': tenantId, 'signedAssertion': signedAssertion});
+    return DeviceToken(accessToken: _s(j, 'accessToken'), expiresIn: Duration(seconds: _i(j, 'expiresIn')), serverTime: _t(j, 'serverTime'));
+  }
+
+  @override
+  Future<DeviceConfig> config(String accessToken) async {
+    final j = await _call('GET', '/v1/device/config', bearer: accessToken);
+    final ids = j['companyIds'];
+    if (ids is! List || ids.isEmpty || ids.any((e) => e is! String)) throw _contract('companyIds');
+    return DeviceConfig(
+      deviceId: _s(j, 'deviceId'),
+      tenantId: _s(j, 'tenantId'),
+      companyIds: ids.cast<String>().toSet(),
+      establishmentId: _s(j, 'establishmentId'),
+      establishmentName: _s(j, 'establishmentName'),
+      name: _s(j, 'name'),
+      scopeRevision: _i(j, 'scopeRevision'),
+      heartbeatInterval: Duration(seconds: _i(j, 'heartbeatIntervalSeconds')),
+      serverTime: _t(j, 'serverTime'),
+    );
+  }
+
+  @override
+  Future<HeartbeatAck> health(String accessToken, HealthReport r) async {
+    final j = await _call('POST', '/v1/device/health', bearer: accessToken, body: {
+      'appVersion': r.appVersion,
+      'pendingCount': r.pendingCount,
+      'clockQuality': r.clockQuality,
+      if (r.oldestPendingAt != null) 'oldestPendingAt': r.oldestPendingAt!.toUtc().toIso8601String(),
+      'lastIncidentCodes': r.lastIncidentCodes,
+    });
+    return HeartbeatAck(nextHeartbeat: Duration(seconds: _i(j, 'nextHeartbeatInSeconds')), serverTime: _t(j, 'serverTime'));
+  }
+
+  // ------------------------------------------------------------- transporte
+  Future<Map<String, dynamic>> _call(String method, String path, {Map<String, Object?>? body, String? bearer}) async {
+    final int status;
+    final String text;
+    final String? requestId, retryAfter;
+    try {
+      final req = await _client.openUrl(method, _base.replace(path: path)).timeout(timeout);
+      req.headers
+        ..set(HttpHeaders.acceptHeader, 'application/json')
+        ..set('x-contract-version', '1');
+      if (bearer != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(jsonEncode(body)));
+      }
+      final res = await req.close().timeout(timeout);
+      status = res.statusCode;
+      _learnServerClock(res.headers.value(HttpHeaders.dateHeader));
+      requestId = res.headers.value('x-request-id');
+      retryAfter = res.headers.value('retry-after');
+      text = await res.transform(utf8.decoder).join().timeout(timeout);
+    } on SocketException {
+      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'socket');
+    } on HandshakeException {
+      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'tls');
+    } on TimeoutException {
+      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'timeout');
+    } on HttpException {
+      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'http');
+    }
+
+    Object? decoded;
+    try {
+      decoded = text.isEmpty ? null : jsonDecode(text);
+    } on FormatException {
+      decoded = null;
+    }
+    if (status >= 200 && status < 300) {
+      if (decoded is Map<String, dynamic>) return decoded;
+      throw DeviceApiFailure(DeviceApiFailureKind.unexpected, code: 'invalid_response', requestId: requestId);
+    }
+    final err = decoded is Map && decoded['error'] is Map ? decoded['error'] as Map : const {};
+    final code = err['code'] is String ? err['code'] as String : null;
+    throw DeviceApiFailure(
+      _kindOf(status, code),
+      code: code,
+      requestId: requestId,
+      retryAfter: status == 429 ? Duration(seconds: int.tryParse(retryAfter ?? '') ?? 60) : null,
+    );
+  }
+
+  static DeviceApiFailureKind _kindOf(int status, String? code) {
+    if (status == 429) return DeviceApiFailureKind.rateLimited;
+    if (status >= 500) return DeviceApiFailureKind.network;
+    return switch (code) {
+      'activation_code_invalid' => DeviceApiFailureKind.invalidCode,
+      'device_suspended' => DeviceApiFailureKind.suspended,
+      'device_revoked' => DeviceApiFailureKind.revoked,
+      'device_scope_inactive' => DeviceApiFailureKind.scopeInactive,
+      'device_token_invalid' => DeviceApiFailureKind.tokenInvalid,
+      'device_credentials_invalid' => DeviceApiFailureKind.credentialsInvalid,
+      'device_assertion_replayed' => DeviceApiFailureKind.assertionReplayed,
+      _ => DeviceApiFailureKind.unexpected,
+    };
+  }
+
+  static DeviceApiFailure _contract(String field) => DeviceApiFailure(DeviceApiFailureKind.unexpected, code: 'invalid_response:$field');
+  static String _s(Map<String, dynamic> j, String k) => j[k] is String && (j[k] as String).isNotEmpty ? j[k] as String : throw _contract(k);
+  static int _i(Map<String, dynamic> j, String k) => j[k] is int ? j[k] as int : throw _contract(k);
+  static DateTime _t(Map<String, dynamic> j, String k) => DateTime.tryParse(_s(j, k)) ?? (throw _contract(k));
+}

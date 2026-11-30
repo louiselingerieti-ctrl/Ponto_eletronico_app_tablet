@@ -1,7 +1,15 @@
+/// Último estado que o SERVIDOR informou. O app nunca muda o estado por conta
+/// própria: só registra a resposta (401 device_suspended, device_revoked…).
 enum DeviceStatus {
   active('ACTIVE'),
   suspended('SUSPENDED'),
-  reprovisioning('REPROVISIONING');
+  reprovisioning('REPROVISIONING'),
+
+  /// Revogado no portal: final. O terminal para de chamar a API.
+  revoked('REVOKED'),
+
+  /// Companhia ou estabelecimento desativado: volta sozinho quando reativado.
+  scopeInactive('SCOPE_INACTIVE');
 
   const DeviceStatus(this.wire);
   final String wire;

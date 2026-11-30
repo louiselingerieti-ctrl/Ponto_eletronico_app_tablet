@@ -1,7 +1,24 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Chave de assinatura da RELEASE, fora do repositório (padrão:
+// ~/.ponto-terminal/key.properties, ou o caminho em PONTO_KEY_PROPERTIES).
+// Sem ela o build de release falha: nunca sai release assinada com a chave de depuração.
+val releaseKey = Properties().apply {
+    val path = System.getenv("PONTO_KEY_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.ponto-terminal/key.properties"
+    val f = file(path)
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+gradle.taskGraph.whenReady {
+    if (releaseKey.isEmpty && allTasks.any { it.name.contains("Release") }) {
+        throw GradleException("Chave de release ausente: crie ~/.ponto-terminal/key.properties (ou defina PONTO_KEY_PROPERTIES).")
+    }
 }
 
 android {
@@ -29,11 +46,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (!releaseKey.isEmpty) {
+                storeFile = file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
