@@ -99,13 +99,16 @@ enum DeviceApiFailureKind {
 }
 
 class DeviceApiFailure implements Exception {
-  const DeviceApiFailure(this.kind, {this.code, this.retryAfter, this.requestId});
+  const DeviceApiFailure(this.kind, {this.code, this.retryAfter, this.requestId, this.status});
   final DeviceApiFailureKind kind;
 
   /// Código estável do erro da API, quando houver.
   final String? code;
   final Duration? retryAfter;
   final String? requestId;
+
+  /// Status HTTP, quando houve resposta (`null` = sem resposta: rede, TLS, timeout).
+  final int? status;
 
   @override
   String toString() => 'DeviceApiFailure($kind${code != null ? ', $code' : ''})';

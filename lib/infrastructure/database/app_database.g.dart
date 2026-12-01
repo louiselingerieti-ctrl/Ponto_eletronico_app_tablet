@@ -2944,6 +2944,1647 @@ class ClockReferenceTableCompanion extends UpdateCompanion<ClockReferenceRow> {
   }
 }
 
+class $FaceRosterTableTable extends FaceRosterTable
+    with TableInfo<$FaceRosterTableTable, FaceCredentialRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FaceRosterTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _credentialIdMeta = const VerificationMeta(
+    'credentialId',
+  );
+  @override
+  late final GeneratedColumn<String> credentialId = GeneratedColumn<String>(
+    'credential_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _employmentLinkIdMeta = const VerificationMeta(
+    'employmentLinkId',
+  );
+  @override
+  late final GeneratedColumn<String> employmentLinkId = GeneratedColumn<String>(
+    'employment_link_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _companyIdMeta = const VerificationMeta(
+    'companyId',
+  );
+  @override
+  late final GeneratedColumn<String> companyId = GeneratedColumn<String>(
+    'company_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _templateMeta = const VerificationMeta(
+    'template',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> template = GeneratedColumn<Uint8List>(
+    'template',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelVersionMeta = const VerificationMeta(
+    'modelVersion',
+  );
+  @override
+  late final GeneratedColumn<String> modelVersion = GeneratedColumn<String>(
+    'model_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    credentialId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    template,
+    modelVersion,
+    revision,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'face_roster';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FaceCredentialRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('credential_id')) {
+      context.handle(
+        _credentialIdMeta,
+        credentialId.isAcceptableOrUnknown(
+          data['credential_id']!,
+          _credentialIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_credentialIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personIdMeta);
+    }
+    if (data.containsKey('employment_link_id')) {
+      context.handle(
+        _employmentLinkIdMeta,
+        employmentLinkId.isAcceptableOrUnknown(
+          data['employment_link_id']!,
+          _employmentLinkIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_employmentLinkIdMeta);
+    }
+    if (data.containsKey('company_id')) {
+      context.handle(
+        _companyIdMeta,
+        companyId.isAcceptableOrUnknown(data['company_id']!, _companyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_companyIdMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('template')) {
+      context.handle(
+        _templateMeta,
+        template.isAcceptableOrUnknown(data['template']!, _templateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_templateMeta);
+    }
+    if (data.containsKey('model_version')) {
+      context.handle(
+        _modelVersionMeta,
+        modelVersion.isAcceptableOrUnknown(
+          data['model_version']!,
+          _modelVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_modelVersionMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {credentialId};
+  @override
+  FaceCredentialRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FaceCredentialRow(
+      credentialId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}credential_id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      employmentLinkId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employment_link_id'],
+      )!,
+      companyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}company_id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      template: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}template'],
+      )!,
+      modelVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_version'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+    );
+  }
+
+  @override
+  $FaceRosterTableTable createAlias(String alias) {
+    return $FaceRosterTableTable(attachedDatabase, alias);
+  }
+}
+
+class FaceCredentialRow extends DataClass
+    implements Insertable<FaceCredentialRow> {
+  final String credentialId;
+  final int version;
+  final String personId;
+  final String employmentLinkId;
+  final String companyId;
+  final String displayName;
+
+  /// 128 float32 little-endian (512 bytes), norma 1.
+  final Uint8List template;
+  final String modelVersion;
+  final int revision;
+  const FaceCredentialRow({
+    required this.credentialId,
+    required this.version,
+    required this.personId,
+    required this.employmentLinkId,
+    required this.companyId,
+    required this.displayName,
+    required this.template,
+    required this.modelVersion,
+    required this.revision,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['credential_id'] = Variable<String>(credentialId);
+    map['version'] = Variable<int>(version);
+    map['person_id'] = Variable<String>(personId);
+    map['employment_link_id'] = Variable<String>(employmentLinkId);
+    map['company_id'] = Variable<String>(companyId);
+    map['display_name'] = Variable<String>(displayName);
+    map['template'] = Variable<Uint8List>(template);
+    map['model_version'] = Variable<String>(modelVersion);
+    map['revision'] = Variable<int>(revision);
+    return map;
+  }
+
+  FaceRosterTableCompanion toCompanion(bool nullToAbsent) {
+    return FaceRosterTableCompanion(
+      credentialId: Value(credentialId),
+      version: Value(version),
+      personId: Value(personId),
+      employmentLinkId: Value(employmentLinkId),
+      companyId: Value(companyId),
+      displayName: Value(displayName),
+      template: Value(template),
+      modelVersion: Value(modelVersion),
+      revision: Value(revision),
+    );
+  }
+
+  factory FaceCredentialRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FaceCredentialRow(
+      credentialId: serializer.fromJson<String>(json['credentialId']),
+      version: serializer.fromJson<int>(json['version']),
+      personId: serializer.fromJson<String>(json['personId']),
+      employmentLinkId: serializer.fromJson<String>(json['employmentLinkId']),
+      companyId: serializer.fromJson<String>(json['companyId']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      template: serializer.fromJson<Uint8List>(json['template']),
+      modelVersion: serializer.fromJson<String>(json['modelVersion']),
+      revision: serializer.fromJson<int>(json['revision']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'credentialId': serializer.toJson<String>(credentialId),
+      'version': serializer.toJson<int>(version),
+      'personId': serializer.toJson<String>(personId),
+      'employmentLinkId': serializer.toJson<String>(employmentLinkId),
+      'companyId': serializer.toJson<String>(companyId),
+      'displayName': serializer.toJson<String>(displayName),
+      'template': serializer.toJson<Uint8List>(template),
+      'modelVersion': serializer.toJson<String>(modelVersion),
+      'revision': serializer.toJson<int>(revision),
+    };
+  }
+
+  FaceCredentialRow copyWith({
+    String? credentialId,
+    int? version,
+    String? personId,
+    String? employmentLinkId,
+    String? companyId,
+    String? displayName,
+    Uint8List? template,
+    String? modelVersion,
+    int? revision,
+  }) => FaceCredentialRow(
+    credentialId: credentialId ?? this.credentialId,
+    version: version ?? this.version,
+    personId: personId ?? this.personId,
+    employmentLinkId: employmentLinkId ?? this.employmentLinkId,
+    companyId: companyId ?? this.companyId,
+    displayName: displayName ?? this.displayName,
+    template: template ?? this.template,
+    modelVersion: modelVersion ?? this.modelVersion,
+    revision: revision ?? this.revision,
+  );
+  FaceCredentialRow copyWithCompanion(FaceRosterTableCompanion data) {
+    return FaceCredentialRow(
+      credentialId: data.credentialId.present
+          ? data.credentialId.value
+          : this.credentialId,
+      version: data.version.present ? data.version.value : this.version,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      employmentLinkId: data.employmentLinkId.present
+          ? data.employmentLinkId.value
+          : this.employmentLinkId,
+      companyId: data.companyId.present ? data.companyId.value : this.companyId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      template: data.template.present ? data.template.value : this.template,
+      modelVersion: data.modelVersion.present
+          ? data.modelVersion.value
+          : this.modelVersion,
+      revision: data.revision.present ? data.revision.value : this.revision,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaceCredentialRow(')
+          ..write('credentialId: $credentialId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('template: $template, ')
+          ..write('modelVersion: $modelVersion, ')
+          ..write('revision: $revision')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    credentialId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    $driftBlobEquality.hash(template),
+    modelVersion,
+    revision,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FaceCredentialRow &&
+          other.credentialId == this.credentialId &&
+          other.version == this.version &&
+          other.personId == this.personId &&
+          other.employmentLinkId == this.employmentLinkId &&
+          other.companyId == this.companyId &&
+          other.displayName == this.displayName &&
+          $driftBlobEquality.equals(other.template, this.template) &&
+          other.modelVersion == this.modelVersion &&
+          other.revision == this.revision);
+}
+
+class FaceRosterTableCompanion extends UpdateCompanion<FaceCredentialRow> {
+  final Value<String> credentialId;
+  final Value<int> version;
+  final Value<String> personId;
+  final Value<String> employmentLinkId;
+  final Value<String> companyId;
+  final Value<String> displayName;
+  final Value<Uint8List> template;
+  final Value<String> modelVersion;
+  final Value<int> revision;
+  final Value<int> rowid;
+  const FaceRosterTableCompanion({
+    this.credentialId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.employmentLinkId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.template = const Value.absent(),
+    this.modelVersion = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FaceRosterTableCompanion.insert({
+    required String credentialId,
+    required int version,
+    required String personId,
+    required String employmentLinkId,
+    required String companyId,
+    required String displayName,
+    required Uint8List template,
+    required String modelVersion,
+    required int revision,
+    this.rowid = const Value.absent(),
+  }) : credentialId = Value(credentialId),
+       version = Value(version),
+       personId = Value(personId),
+       employmentLinkId = Value(employmentLinkId),
+       companyId = Value(companyId),
+       displayName = Value(displayName),
+       template = Value(template),
+       modelVersion = Value(modelVersion),
+       revision = Value(revision);
+  static Insertable<FaceCredentialRow> custom({
+    Expression<String>? credentialId,
+    Expression<int>? version,
+    Expression<String>? personId,
+    Expression<String>? employmentLinkId,
+    Expression<String>? companyId,
+    Expression<String>? displayName,
+    Expression<Uint8List>? template,
+    Expression<String>? modelVersion,
+    Expression<int>? revision,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (credentialId != null) 'credential_id': credentialId,
+      if (version != null) 'version': version,
+      if (personId != null) 'person_id': personId,
+      if (employmentLinkId != null) 'employment_link_id': employmentLinkId,
+      if (companyId != null) 'company_id': companyId,
+      if (displayName != null) 'display_name': displayName,
+      if (template != null) 'template': template,
+      if (modelVersion != null) 'model_version': modelVersion,
+      if (revision != null) 'revision': revision,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FaceRosterTableCompanion copyWith({
+    Value<String>? credentialId,
+    Value<int>? version,
+    Value<String>? personId,
+    Value<String>? employmentLinkId,
+    Value<String>? companyId,
+    Value<String>? displayName,
+    Value<Uint8List>? template,
+    Value<String>? modelVersion,
+    Value<int>? revision,
+    Value<int>? rowid,
+  }) {
+    return FaceRosterTableCompanion(
+      credentialId: credentialId ?? this.credentialId,
+      version: version ?? this.version,
+      personId: personId ?? this.personId,
+      employmentLinkId: employmentLinkId ?? this.employmentLinkId,
+      companyId: companyId ?? this.companyId,
+      displayName: displayName ?? this.displayName,
+      template: template ?? this.template,
+      modelVersion: modelVersion ?? this.modelVersion,
+      revision: revision ?? this.revision,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (credentialId.present) {
+      map['credential_id'] = Variable<String>(credentialId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (employmentLinkId.present) {
+      map['employment_link_id'] = Variable<String>(employmentLinkId.value);
+    }
+    if (companyId.present) {
+      map['company_id'] = Variable<String>(companyId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (template.present) {
+      map['template'] = Variable<Uint8List>(template.value);
+    }
+    if (modelVersion.present) {
+      map['model_version'] = Variable<String>(modelVersion.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaceRosterTableCompanion(')
+          ..write('credentialId: $credentialId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('template: $template, ')
+          ..write('modelVersion: $modelVersion, ')
+          ..write('revision: $revision, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FaceRosterStagingTableTable extends FaceRosterStagingTable
+    with TableInfo<$FaceRosterStagingTableTable, FaceRosterStagingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FaceRosterStagingTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _opMeta = const VerificationMeta('op');
+  @override
+  late final GeneratedColumn<String> op = GeneratedColumn<String>(
+    'op',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _credentialIdMeta = const VerificationMeta(
+    'credentialId',
+  );
+  @override
+  late final GeneratedColumn<String> credentialId = GeneratedColumn<String>(
+    'credential_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _employmentLinkIdMeta = const VerificationMeta(
+    'employmentLinkId',
+  );
+  @override
+  late final GeneratedColumn<String> employmentLinkId = GeneratedColumn<String>(
+    'employment_link_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _companyIdMeta = const VerificationMeta(
+    'companyId',
+  );
+  @override
+  late final GeneratedColumn<String> companyId = GeneratedColumn<String>(
+    'company_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _templateMeta = const VerificationMeta(
+    'template',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> template = GeneratedColumn<Uint8List>(
+    'template',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modelVersionMeta = const VerificationMeta(
+    'modelVersion',
+  );
+  @override
+  late final GeneratedColumn<String> modelVersion = GeneratedColumn<String>(
+    'model_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    seq,
+    op,
+    revision,
+    credentialId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    template,
+    modelVersion,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'face_roster_staging';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FaceRosterStagingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('op')) {
+      context.handle(_opMeta, op.isAcceptableOrUnknown(data['op']!, _opMeta));
+    } else if (isInserting) {
+      context.missing(_opMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('credential_id')) {
+      context.handle(
+        _credentialIdMeta,
+        credentialId.isAcceptableOrUnknown(
+          data['credential_id']!,
+          _credentialIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_credentialIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('employment_link_id')) {
+      context.handle(
+        _employmentLinkIdMeta,
+        employmentLinkId.isAcceptableOrUnknown(
+          data['employment_link_id']!,
+          _employmentLinkIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('company_id')) {
+      context.handle(
+        _companyIdMeta,
+        companyId.isAcceptableOrUnknown(data['company_id']!, _companyIdMeta),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('template')) {
+      context.handle(
+        _templateMeta,
+        template.isAcceptableOrUnknown(data['template']!, _templateMeta),
+      );
+    }
+    if (data.containsKey('model_version')) {
+      context.handle(
+        _modelVersionMeta,
+        modelVersion.isAcceptableOrUnknown(
+          data['model_version']!,
+          _modelVersionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  FaceRosterStagingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FaceRosterStagingRow(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      op: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      credentialId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}credential_id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      ),
+      employmentLinkId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employment_link_id'],
+      ),
+      companyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}company_id'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      template: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}template'],
+      ),
+      modelVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_version'],
+      ),
+    );
+  }
+
+  @override
+  $FaceRosterStagingTableTable createAlias(String alias) {
+    return $FaceRosterStagingTableTable(attachedDatabase, alias);
+  }
+}
+
+class FaceRosterStagingRow extends DataClass
+    implements Insertable<FaceRosterStagingRow> {
+  final int seq;
+
+  /// UPSERT ou REVOKE.
+  final String op;
+  final int revision;
+  final String credentialId;
+  final int version;
+  final String? personId;
+  final String? employmentLinkId;
+  final String? companyId;
+  final String? displayName;
+  final Uint8List? template;
+  final String? modelVersion;
+  const FaceRosterStagingRow({
+    required this.seq,
+    required this.op,
+    required this.revision,
+    required this.credentialId,
+    required this.version,
+    this.personId,
+    this.employmentLinkId,
+    this.companyId,
+    this.displayName,
+    this.template,
+    this.modelVersion,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['op'] = Variable<String>(op);
+    map['revision'] = Variable<int>(revision);
+    map['credential_id'] = Variable<String>(credentialId);
+    map['version'] = Variable<int>(version);
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<String>(personId);
+    }
+    if (!nullToAbsent || employmentLinkId != null) {
+      map['employment_link_id'] = Variable<String>(employmentLinkId);
+    }
+    if (!nullToAbsent || companyId != null) {
+      map['company_id'] = Variable<String>(companyId);
+    }
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    if (!nullToAbsent || template != null) {
+      map['template'] = Variable<Uint8List>(template);
+    }
+    if (!nullToAbsent || modelVersion != null) {
+      map['model_version'] = Variable<String>(modelVersion);
+    }
+    return map;
+  }
+
+  FaceRosterStagingTableCompanion toCompanion(bool nullToAbsent) {
+    return FaceRosterStagingTableCompanion(
+      seq: Value(seq),
+      op: Value(op),
+      revision: Value(revision),
+      credentialId: Value(credentialId),
+      version: Value(version),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
+      employmentLinkId: employmentLinkId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(employmentLinkId),
+      companyId: companyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(companyId),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      template: template == null && nullToAbsent
+          ? const Value.absent()
+          : Value(template),
+      modelVersion: modelVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modelVersion),
+    );
+  }
+
+  factory FaceRosterStagingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FaceRosterStagingRow(
+      seq: serializer.fromJson<int>(json['seq']),
+      op: serializer.fromJson<String>(json['op']),
+      revision: serializer.fromJson<int>(json['revision']),
+      credentialId: serializer.fromJson<String>(json['credentialId']),
+      version: serializer.fromJson<int>(json['version']),
+      personId: serializer.fromJson<String?>(json['personId']),
+      employmentLinkId: serializer.fromJson<String?>(json['employmentLinkId']),
+      companyId: serializer.fromJson<String?>(json['companyId']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      template: serializer.fromJson<Uint8List?>(json['template']),
+      modelVersion: serializer.fromJson<String?>(json['modelVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'op': serializer.toJson<String>(op),
+      'revision': serializer.toJson<int>(revision),
+      'credentialId': serializer.toJson<String>(credentialId),
+      'version': serializer.toJson<int>(version),
+      'personId': serializer.toJson<String?>(personId),
+      'employmentLinkId': serializer.toJson<String?>(employmentLinkId),
+      'companyId': serializer.toJson<String?>(companyId),
+      'displayName': serializer.toJson<String?>(displayName),
+      'template': serializer.toJson<Uint8List?>(template),
+      'modelVersion': serializer.toJson<String?>(modelVersion),
+    };
+  }
+
+  FaceRosterStagingRow copyWith({
+    int? seq,
+    String? op,
+    int? revision,
+    String? credentialId,
+    int? version,
+    Value<String?> personId = const Value.absent(),
+    Value<String?> employmentLinkId = const Value.absent(),
+    Value<String?> companyId = const Value.absent(),
+    Value<String?> displayName = const Value.absent(),
+    Value<Uint8List?> template = const Value.absent(),
+    Value<String?> modelVersion = const Value.absent(),
+  }) => FaceRosterStagingRow(
+    seq: seq ?? this.seq,
+    op: op ?? this.op,
+    revision: revision ?? this.revision,
+    credentialId: credentialId ?? this.credentialId,
+    version: version ?? this.version,
+    personId: personId.present ? personId.value : this.personId,
+    employmentLinkId: employmentLinkId.present
+        ? employmentLinkId.value
+        : this.employmentLinkId,
+    companyId: companyId.present ? companyId.value : this.companyId,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    template: template.present ? template.value : this.template,
+    modelVersion: modelVersion.present ? modelVersion.value : this.modelVersion,
+  );
+  FaceRosterStagingRow copyWithCompanion(FaceRosterStagingTableCompanion data) {
+    return FaceRosterStagingRow(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      op: data.op.present ? data.op.value : this.op,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      credentialId: data.credentialId.present
+          ? data.credentialId.value
+          : this.credentialId,
+      version: data.version.present ? data.version.value : this.version,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      employmentLinkId: data.employmentLinkId.present
+          ? data.employmentLinkId.value
+          : this.employmentLinkId,
+      companyId: data.companyId.present ? data.companyId.value : this.companyId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      template: data.template.present ? data.template.value : this.template,
+      modelVersion: data.modelVersion.present
+          ? data.modelVersion.value
+          : this.modelVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaceRosterStagingRow(')
+          ..write('seq: $seq, ')
+          ..write('op: $op, ')
+          ..write('revision: $revision, ')
+          ..write('credentialId: $credentialId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('template: $template, ')
+          ..write('modelVersion: $modelVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    seq,
+    op,
+    revision,
+    credentialId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    $driftBlobEquality.hash(template),
+    modelVersion,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FaceRosterStagingRow &&
+          other.seq == this.seq &&
+          other.op == this.op &&
+          other.revision == this.revision &&
+          other.credentialId == this.credentialId &&
+          other.version == this.version &&
+          other.personId == this.personId &&
+          other.employmentLinkId == this.employmentLinkId &&
+          other.companyId == this.companyId &&
+          other.displayName == this.displayName &&
+          $driftBlobEquality.equals(other.template, this.template) &&
+          other.modelVersion == this.modelVersion);
+}
+
+class FaceRosterStagingTableCompanion
+    extends UpdateCompanion<FaceRosterStagingRow> {
+  final Value<int> seq;
+  final Value<String> op;
+  final Value<int> revision;
+  final Value<String> credentialId;
+  final Value<int> version;
+  final Value<String?> personId;
+  final Value<String?> employmentLinkId;
+  final Value<String?> companyId;
+  final Value<String?> displayName;
+  final Value<Uint8List?> template;
+  final Value<String?> modelVersion;
+  const FaceRosterStagingTableCompanion({
+    this.seq = const Value.absent(),
+    this.op = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.credentialId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.employmentLinkId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.template = const Value.absent(),
+    this.modelVersion = const Value.absent(),
+  });
+  FaceRosterStagingTableCompanion.insert({
+    this.seq = const Value.absent(),
+    required String op,
+    required int revision,
+    required String credentialId,
+    required int version,
+    this.personId = const Value.absent(),
+    this.employmentLinkId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.template = const Value.absent(),
+    this.modelVersion = const Value.absent(),
+  }) : op = Value(op),
+       revision = Value(revision),
+       credentialId = Value(credentialId),
+       version = Value(version);
+  static Insertable<FaceRosterStagingRow> custom({
+    Expression<int>? seq,
+    Expression<String>? op,
+    Expression<int>? revision,
+    Expression<String>? credentialId,
+    Expression<int>? version,
+    Expression<String>? personId,
+    Expression<String>? employmentLinkId,
+    Expression<String>? companyId,
+    Expression<String>? displayName,
+    Expression<Uint8List>? template,
+    Expression<String>? modelVersion,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (op != null) 'op': op,
+      if (revision != null) 'revision': revision,
+      if (credentialId != null) 'credential_id': credentialId,
+      if (version != null) 'version': version,
+      if (personId != null) 'person_id': personId,
+      if (employmentLinkId != null) 'employment_link_id': employmentLinkId,
+      if (companyId != null) 'company_id': companyId,
+      if (displayName != null) 'display_name': displayName,
+      if (template != null) 'template': template,
+      if (modelVersion != null) 'model_version': modelVersion,
+    });
+  }
+
+  FaceRosterStagingTableCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? op,
+    Value<int>? revision,
+    Value<String>? credentialId,
+    Value<int>? version,
+    Value<String?>? personId,
+    Value<String?>? employmentLinkId,
+    Value<String?>? companyId,
+    Value<String?>? displayName,
+    Value<Uint8List?>? template,
+    Value<String?>? modelVersion,
+  }) {
+    return FaceRosterStagingTableCompanion(
+      seq: seq ?? this.seq,
+      op: op ?? this.op,
+      revision: revision ?? this.revision,
+      credentialId: credentialId ?? this.credentialId,
+      version: version ?? this.version,
+      personId: personId ?? this.personId,
+      employmentLinkId: employmentLinkId ?? this.employmentLinkId,
+      companyId: companyId ?? this.companyId,
+      displayName: displayName ?? this.displayName,
+      template: template ?? this.template,
+      modelVersion: modelVersion ?? this.modelVersion,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (op.present) {
+      map['op'] = Variable<String>(op.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (credentialId.present) {
+      map['credential_id'] = Variable<String>(credentialId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (employmentLinkId.present) {
+      map['employment_link_id'] = Variable<String>(employmentLinkId.value);
+    }
+    if (companyId.present) {
+      map['company_id'] = Variable<String>(companyId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (template.present) {
+      map['template'] = Variable<Uint8List>(template.value);
+    }
+    if (modelVersion.present) {
+      map['model_version'] = Variable<String>(modelVersion.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaceRosterStagingTableCompanion(')
+          ..write('seq: $seq, ')
+          ..write('op: $op, ')
+          ..write('revision: $revision, ')
+          ..write('credentialId: $credentialId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('template: $template, ')
+          ..write('modelVersion: $modelVersion')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FaceRosterStateTableTable extends FaceRosterStateTable
+    with TableInfo<$FaceRosterStateTableTable, FaceRosterStateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FaceRosterStateTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    check: () => id.equals(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _appliedRevisionMeta = const VerificationMeta(
+    'appliedRevision',
+  );
+  @override
+  late final GeneratedColumn<int> appliedRevision = GeneratedColumn<int>(
+    'applied_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeRevisionMeta = const VerificationMeta(
+    'scopeRevision',
+  );
+  @override
+  late final GeneratedColumn<int> scopeRevision = GeneratedColumn<int>(
+    'scope_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reportedRevisionMeta = const VerificationMeta(
+    'reportedRevision',
+  );
+  @override
+  late final GeneratedColumn<int> reportedRevision = GeneratedColumn<int>(
+    'reported_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    appliedRevision,
+    scopeRevision,
+    reportedRevision,
+    updatedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'face_roster_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FaceRosterStateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('applied_revision')) {
+      context.handle(
+        _appliedRevisionMeta,
+        appliedRevision.isAcceptableOrUnknown(
+          data['applied_revision']!,
+          _appliedRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_appliedRevisionMeta);
+    }
+    if (data.containsKey('scope_revision')) {
+      context.handle(
+        _scopeRevisionMeta,
+        scopeRevision.isAcceptableOrUnknown(
+          data['scope_revision']!,
+          _scopeRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeRevisionMeta);
+    }
+    if (data.containsKey('reported_revision')) {
+      context.handle(
+        _reportedRevisionMeta,
+        reportedRevision.isAcceptableOrUnknown(
+          data['reported_revision']!,
+          _reportedRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_reportedRevisionMeta);
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FaceRosterStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FaceRosterStateRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      appliedRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}applied_revision'],
+      )!,
+      scopeRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scope_revision'],
+      )!,
+      reportedRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reported_revision'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $FaceRosterStateTableTable createAlias(String alias) {
+    return $FaceRosterStateTableTable(attachedDatabase, alias);
+  }
+}
+
+class FaceRosterStateRow extends DataClass
+    implements Insertable<FaceRosterStateRow> {
+  final int id;
+  final int appliedRevision;
+  final int scopeRevision;
+  final int reportedRevision;
+  final int updatedAtMs;
+  const FaceRosterStateRow({
+    required this.id,
+    required this.appliedRevision,
+    required this.scopeRevision,
+    required this.reportedRevision,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['applied_revision'] = Variable<int>(appliedRevision);
+    map['scope_revision'] = Variable<int>(scopeRevision);
+    map['reported_revision'] = Variable<int>(reportedRevision);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  FaceRosterStateTableCompanion toCompanion(bool nullToAbsent) {
+    return FaceRosterStateTableCompanion(
+      id: Value(id),
+      appliedRevision: Value(appliedRevision),
+      scopeRevision: Value(scopeRevision),
+      reportedRevision: Value(reportedRevision),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory FaceRosterStateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FaceRosterStateRow(
+      id: serializer.fromJson<int>(json['id']),
+      appliedRevision: serializer.fromJson<int>(json['appliedRevision']),
+      scopeRevision: serializer.fromJson<int>(json['scopeRevision']),
+      reportedRevision: serializer.fromJson<int>(json['reportedRevision']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'appliedRevision': serializer.toJson<int>(appliedRevision),
+      'scopeRevision': serializer.toJson<int>(scopeRevision),
+      'reportedRevision': serializer.toJson<int>(reportedRevision),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  FaceRosterStateRow copyWith({
+    int? id,
+    int? appliedRevision,
+    int? scopeRevision,
+    int? reportedRevision,
+    int? updatedAtMs,
+  }) => FaceRosterStateRow(
+    id: id ?? this.id,
+    appliedRevision: appliedRevision ?? this.appliedRevision,
+    scopeRevision: scopeRevision ?? this.scopeRevision,
+    reportedRevision: reportedRevision ?? this.reportedRevision,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  FaceRosterStateRow copyWithCompanion(FaceRosterStateTableCompanion data) {
+    return FaceRosterStateRow(
+      id: data.id.present ? data.id.value : this.id,
+      appliedRevision: data.appliedRevision.present
+          ? data.appliedRevision.value
+          : this.appliedRevision,
+      scopeRevision: data.scopeRevision.present
+          ? data.scopeRevision.value
+          : this.scopeRevision,
+      reportedRevision: data.reportedRevision.present
+          ? data.reportedRevision.value
+          : this.reportedRevision,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaceRosterStateRow(')
+          ..write('id: $id, ')
+          ..write('appliedRevision: $appliedRevision, ')
+          ..write('scopeRevision: $scopeRevision, ')
+          ..write('reportedRevision: $reportedRevision, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    appliedRevision,
+    scopeRevision,
+    reportedRevision,
+    updatedAtMs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FaceRosterStateRow &&
+          other.id == this.id &&
+          other.appliedRevision == this.appliedRevision &&
+          other.scopeRevision == this.scopeRevision &&
+          other.reportedRevision == this.reportedRevision &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class FaceRosterStateTableCompanion
+    extends UpdateCompanion<FaceRosterStateRow> {
+  final Value<int> id;
+  final Value<int> appliedRevision;
+  final Value<int> scopeRevision;
+  final Value<int> reportedRevision;
+  final Value<int> updatedAtMs;
+  const FaceRosterStateTableCompanion({
+    this.id = const Value.absent(),
+    this.appliedRevision = const Value.absent(),
+    this.scopeRevision = const Value.absent(),
+    this.reportedRevision = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+  });
+  FaceRosterStateTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int appliedRevision,
+    required int scopeRevision,
+    required int reportedRevision,
+    required int updatedAtMs,
+  }) : appliedRevision = Value(appliedRevision),
+       scopeRevision = Value(scopeRevision),
+       reportedRevision = Value(reportedRevision),
+       updatedAtMs = Value(updatedAtMs);
+  static Insertable<FaceRosterStateRow> custom({
+    Expression<int>? id,
+    Expression<int>? appliedRevision,
+    Expression<int>? scopeRevision,
+    Expression<int>? reportedRevision,
+    Expression<int>? updatedAtMs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (appliedRevision != null) 'applied_revision': appliedRevision,
+      if (scopeRevision != null) 'scope_revision': scopeRevision,
+      if (reportedRevision != null) 'reported_revision': reportedRevision,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+    });
+  }
+
+  FaceRosterStateTableCompanion copyWith({
+    Value<int>? id,
+    Value<int>? appliedRevision,
+    Value<int>? scopeRevision,
+    Value<int>? reportedRevision,
+    Value<int>? updatedAtMs,
+  }) {
+    return FaceRosterStateTableCompanion(
+      id: id ?? this.id,
+      appliedRevision: appliedRevision ?? this.appliedRevision,
+      scopeRevision: scopeRevision ?? this.scopeRevision,
+      reportedRevision: reportedRevision ?? this.reportedRevision,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (appliedRevision.present) {
+      map['applied_revision'] = Variable<int>(appliedRevision.value);
+    }
+    if (scopeRevision.present) {
+      map['scope_revision'] = Variable<int>(scopeRevision.value);
+    }
+    if (reportedRevision.present) {
+      map['reported_revision'] = Variable<int>(reportedRevision.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FaceRosterStateTableCompanion(')
+          ..write('id: $id, ')
+          ..write('appliedRevision: $appliedRevision, ')
+          ..write('scopeRevision: $scopeRevision, ')
+          ..write('reportedRevision: $reportedRevision, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2958,6 +4599,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $IncidentsTableTable incidentsTable = $IncidentsTableTable(this);
   late final $ClockReferenceTableTable clockReferenceTable =
       $ClockReferenceTableTable(this);
+  late final $FaceRosterTableTable faceRosterTable = $FaceRosterTableTable(
+    this,
+  );
+  late final $FaceRosterStagingTableTable faceRosterStagingTable =
+      $FaceRosterStagingTableTable(this);
+  late final $FaceRosterStateTableTable faceRosterStateTable =
+      $FaceRosterStateTableTable(this);
   late final Index eventSyncDue = Index(
     'event_sync_due',
     'CREATE INDEX event_sync_due ON event_sync (state, next_attempt_at_ms)',
@@ -2973,6 +4621,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventSyncTable,
     incidentsTable,
     clockReferenceTable,
+    faceRosterTable,
+    faceRosterStagingTable,
+    faceRosterStateTable,
     eventSyncDue,
   ];
 }
@@ -4785,6 +6436,881 @@ typedef $$ClockReferenceTableTableProcessedTableManager =
       ClockReferenceRow,
       PrefetchHooks Function()
     >;
+typedef $$FaceRosterTableTableCreateCompanionBuilder =
+    FaceRosterTableCompanion Function({
+      required String credentialId,
+      required int version,
+      required String personId,
+      required String employmentLinkId,
+      required String companyId,
+      required String displayName,
+      required Uint8List template,
+      required String modelVersion,
+      required int revision,
+      Value<int> rowid,
+    });
+typedef $$FaceRosterTableTableUpdateCompanionBuilder =
+    FaceRosterTableCompanion Function({
+      Value<String> credentialId,
+      Value<int> version,
+      Value<String> personId,
+      Value<String> employmentLinkId,
+      Value<String> companyId,
+      Value<String> displayName,
+      Value<Uint8List> template,
+      Value<String> modelVersion,
+      Value<int> revision,
+      Value<int> rowid,
+    });
+
+class $$FaceRosterTableTableFilterComposer
+    extends Composer<_$AppDatabase, $FaceRosterTableTable> {
+  $$FaceRosterTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get credentialId => $composableBuilder(
+    column: $table.credentialId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get template => $composableBuilder(
+    column: $table.template,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FaceRosterTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $FaceRosterTableTable> {
+  $$FaceRosterTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get credentialId => $composableBuilder(
+    column: $table.credentialId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get template => $composableBuilder(
+    column: $table.template,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FaceRosterTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FaceRosterTableTable> {
+  $$FaceRosterTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get credentialId => $composableBuilder(
+    column: $table.credentialId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get companyId =>
+      $composableBuilder(column: $table.companyId, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<Uint8List> get template =>
+      $composableBuilder(column: $table.template, builder: (column) => column);
+
+  GeneratedColumn<String> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+}
+
+class $$FaceRosterTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FaceRosterTableTable,
+          FaceCredentialRow,
+          $$FaceRosterTableTableFilterComposer,
+          $$FaceRosterTableTableOrderingComposer,
+          $$FaceRosterTableTableAnnotationComposer,
+          $$FaceRosterTableTableCreateCompanionBuilder,
+          $$FaceRosterTableTableUpdateCompanionBuilder,
+          (
+            FaceCredentialRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FaceRosterTableTable,
+              FaceCredentialRow
+            >,
+          ),
+          FaceCredentialRow,
+          PrefetchHooks Function()
+        > {
+  $$FaceRosterTableTableTableManager(
+    _$AppDatabase db,
+    $FaceRosterTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FaceRosterTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FaceRosterTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FaceRosterTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> credentialId = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> employmentLinkId = const Value.absent(),
+                Value<String> companyId = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<Uint8List> template = const Value.absent(),
+                Value<String> modelVersion = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FaceRosterTableCompanion(
+                credentialId: credentialId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                template: template,
+                modelVersion: modelVersion,
+                revision: revision,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String credentialId,
+                required int version,
+                required String personId,
+                required String employmentLinkId,
+                required String companyId,
+                required String displayName,
+                required Uint8List template,
+                required String modelVersion,
+                required int revision,
+                Value<int> rowid = const Value.absent(),
+              }) => FaceRosterTableCompanion.insert(
+                credentialId: credentialId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                template: template,
+                modelVersion: modelVersion,
+                revision: revision,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FaceRosterTableTable, FaceCredentialRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FaceRosterTableTable,
+                    FaceCredentialRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FaceRosterTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FaceRosterTableTable,
+      FaceCredentialRow,
+      $$FaceRosterTableTableFilterComposer,
+      $$FaceRosterTableTableOrderingComposer,
+      $$FaceRosterTableTableAnnotationComposer,
+      $$FaceRosterTableTableCreateCompanionBuilder,
+      $$FaceRosterTableTableUpdateCompanionBuilder,
+      (
+        FaceCredentialRow,
+        BaseReferences<_$AppDatabase, $FaceRosterTableTable, FaceCredentialRow>,
+      ),
+      FaceCredentialRow,
+      PrefetchHooks Function()
+    >;
+typedef $$FaceRosterStagingTableTableCreateCompanionBuilder =
+    FaceRosterStagingTableCompanion Function({
+      Value<int> seq,
+      required String op,
+      required int revision,
+      required String credentialId,
+      required int version,
+      Value<String?> personId,
+      Value<String?> employmentLinkId,
+      Value<String?> companyId,
+      Value<String?> displayName,
+      Value<Uint8List?> template,
+      Value<String?> modelVersion,
+    });
+typedef $$FaceRosterStagingTableTableUpdateCompanionBuilder =
+    FaceRosterStagingTableCompanion Function({
+      Value<int> seq,
+      Value<String> op,
+      Value<int> revision,
+      Value<String> credentialId,
+      Value<int> version,
+      Value<String?> personId,
+      Value<String?> employmentLinkId,
+      Value<String?> companyId,
+      Value<String?> displayName,
+      Value<Uint8List?> template,
+      Value<String?> modelVersion,
+    });
+
+class $$FaceRosterStagingTableTableFilterComposer
+    extends Composer<_$AppDatabase, $FaceRosterStagingTableTable> {
+  $$FaceRosterStagingTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get credentialId => $composableBuilder(
+    column: $table.credentialId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get template => $composableBuilder(
+    column: $table.template,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FaceRosterStagingTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $FaceRosterStagingTableTable> {
+  $$FaceRosterStagingTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get credentialId => $composableBuilder(
+    column: $table.credentialId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get template => $composableBuilder(
+    column: $table.template,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FaceRosterStagingTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FaceRosterStagingTableTable> {
+  $$FaceRosterStagingTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get op =>
+      $composableBuilder(column: $table.op, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get credentialId => $composableBuilder(
+    column: $table.credentialId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get companyId =>
+      $composableBuilder(column: $table.companyId, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<Uint8List> get template =>
+      $composableBuilder(column: $table.template, builder: (column) => column);
+
+  GeneratedColumn<String> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => column,
+  );
+}
+
+class $$FaceRosterStagingTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FaceRosterStagingTableTable,
+          FaceRosterStagingRow,
+          $$FaceRosterStagingTableTableFilterComposer,
+          $$FaceRosterStagingTableTableOrderingComposer,
+          $$FaceRosterStagingTableTableAnnotationComposer,
+          $$FaceRosterStagingTableTableCreateCompanionBuilder,
+          $$FaceRosterStagingTableTableUpdateCompanionBuilder,
+          (
+            FaceRosterStagingRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FaceRosterStagingTableTable,
+              FaceRosterStagingRow
+            >,
+          ),
+          FaceRosterStagingRow,
+          PrefetchHooks Function()
+        > {
+  $$FaceRosterStagingTableTableTableManager(
+    _$AppDatabase db,
+    $FaceRosterStagingTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FaceRosterStagingTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$FaceRosterStagingTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FaceRosterStagingTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                Value<String> op = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String> credentialId = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String?> personId = const Value.absent(),
+                Value<String?> employmentLinkId = const Value.absent(),
+                Value<String?> companyId = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<Uint8List?> template = const Value.absent(),
+                Value<String?> modelVersion = const Value.absent(),
+              }) => FaceRosterStagingTableCompanion(
+                seq: seq,
+                op: op,
+                revision: revision,
+                credentialId: credentialId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                template: template,
+                modelVersion: modelVersion,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String op,
+                required int revision,
+                required String credentialId,
+                required int version,
+                Value<String?> personId = const Value.absent(),
+                Value<String?> employmentLinkId = const Value.absent(),
+                Value<String?> companyId = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<Uint8List?> template = const Value.absent(),
+                Value<String?> modelVersion = const Value.absent(),
+              }) => FaceRosterStagingTableCompanion.insert(
+                seq: seq,
+                op: op,
+                revision: revision,
+                credentialId: credentialId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                template: template,
+                modelVersion: modelVersion,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $FaceRosterStagingTableTable,
+                    FaceRosterStagingRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FaceRosterStagingTableTable,
+                    FaceRosterStagingRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FaceRosterStagingTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FaceRosterStagingTableTable,
+      FaceRosterStagingRow,
+      $$FaceRosterStagingTableTableFilterComposer,
+      $$FaceRosterStagingTableTableOrderingComposer,
+      $$FaceRosterStagingTableTableAnnotationComposer,
+      $$FaceRosterStagingTableTableCreateCompanionBuilder,
+      $$FaceRosterStagingTableTableUpdateCompanionBuilder,
+      (
+        FaceRosterStagingRow,
+        BaseReferences<
+          _$AppDatabase,
+          $FaceRosterStagingTableTable,
+          FaceRosterStagingRow
+        >,
+      ),
+      FaceRosterStagingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$FaceRosterStateTableTableCreateCompanionBuilder =
+    FaceRosterStateTableCompanion Function({
+      Value<int> id,
+      required int appliedRevision,
+      required int scopeRevision,
+      required int reportedRevision,
+      required int updatedAtMs,
+    });
+typedef $$FaceRosterStateTableTableUpdateCompanionBuilder =
+    FaceRosterStateTableCompanion Function({
+      Value<int> id,
+      Value<int> appliedRevision,
+      Value<int> scopeRevision,
+      Value<int> reportedRevision,
+      Value<int> updatedAtMs,
+    });
+
+class $$FaceRosterStateTableTableFilterComposer
+    extends Composer<_$AppDatabase, $FaceRosterStateTableTable> {
+  $$FaceRosterStateTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get appliedRevision => $composableBuilder(
+    column: $table.appliedRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scopeRevision => $composableBuilder(
+    column: $table.scopeRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reportedRevision => $composableBuilder(
+    column: $table.reportedRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FaceRosterStateTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $FaceRosterStateTableTable> {
+  $$FaceRosterStateTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get appliedRevision => $composableBuilder(
+    column: $table.appliedRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scopeRevision => $composableBuilder(
+    column: $table.scopeRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reportedRevision => $composableBuilder(
+    column: $table.reportedRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FaceRosterStateTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FaceRosterStateTableTable> {
+  $$FaceRosterStateTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get appliedRevision => $composableBuilder(
+    column: $table.appliedRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scopeRevision => $composableBuilder(
+    column: $table.scopeRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reportedRevision => $composableBuilder(
+    column: $table.reportedRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$FaceRosterStateTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FaceRosterStateTableTable,
+          FaceRosterStateRow,
+          $$FaceRosterStateTableTableFilterComposer,
+          $$FaceRosterStateTableTableOrderingComposer,
+          $$FaceRosterStateTableTableAnnotationComposer,
+          $$FaceRosterStateTableTableCreateCompanionBuilder,
+          $$FaceRosterStateTableTableUpdateCompanionBuilder,
+          (
+            FaceRosterStateRow,
+            BaseReferences<
+              _$AppDatabase,
+              $FaceRosterStateTableTable,
+              FaceRosterStateRow
+            >,
+          ),
+          FaceRosterStateRow,
+          PrefetchHooks Function()
+        > {
+  $$FaceRosterStateTableTableTableManager(
+    _$AppDatabase db,
+    $FaceRosterStateTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FaceRosterStateTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FaceRosterStateTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$FaceRosterStateTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> appliedRevision = const Value.absent(),
+                Value<int> scopeRevision = const Value.absent(),
+                Value<int> reportedRevision = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+              }) => FaceRosterStateTableCompanion(
+                id: id,
+                appliedRevision: appliedRevision,
+                scopeRevision: scopeRevision,
+                reportedRevision: reportedRevision,
+                updatedAtMs: updatedAtMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int appliedRevision,
+                required int scopeRevision,
+                required int reportedRevision,
+                required int updatedAtMs,
+              }) => FaceRosterStateTableCompanion.insert(
+                id: id,
+                appliedRevision: appliedRevision,
+                scopeRevision: scopeRevision,
+                reportedRevision: reportedRevision,
+                updatedAtMs: updatedAtMs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FaceRosterStateTableTable, FaceRosterStateRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FaceRosterStateTableTable,
+                    FaceRosterStateRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FaceRosterStateTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FaceRosterStateTableTable,
+      FaceRosterStateRow,
+      $$FaceRosterStateTableTableFilterComposer,
+      $$FaceRosterStateTableTableOrderingComposer,
+      $$FaceRosterStateTableTableAnnotationComposer,
+      $$FaceRosterStateTableTableCreateCompanionBuilder,
+      $$FaceRosterStateTableTableUpdateCompanionBuilder,
+      (
+        FaceRosterStateRow,
+        BaseReferences<
+          _$AppDatabase,
+          $FaceRosterStateTableTable,
+          FaceRosterStateRow
+        >,
+      ),
+      FaceRosterStateRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4804,4 +7330,13 @@ class $AppDatabaseManager {
       $$IncidentsTableTableTableManager(_db, _db.incidentsTable);
   $$ClockReferenceTableTableTableManager get clockReferenceTable =>
       $$ClockReferenceTableTableTableManager(_db, _db.clockReferenceTable);
+  $$FaceRosterTableTableTableManager get faceRosterTable =>
+      $$FaceRosterTableTableTableManager(_db, _db.faceRosterTable);
+  $$FaceRosterStagingTableTableTableManager get faceRosterStagingTable =>
+      $$FaceRosterStagingTableTableTableManager(
+        _db,
+        _db.faceRosterStagingTable,
+      );
+  $$FaceRosterStateTableTableTableManager get faceRosterStateTable =>
+      $$FaceRosterStateTableTableTableManager(_db, _db.faceRosterStateTable);
 }

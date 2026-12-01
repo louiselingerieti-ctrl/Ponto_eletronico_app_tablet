@@ -6,10 +6,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/app/ui/activation_screen.dart';
+import 'package:ponto_terminal/app/ui/enroll_screen.dart';
+import 'package:ponto_terminal/app/ui/face_camera.dart';
+import 'package:ponto_terminal/app/ui/face_flow.dart';
+import 'package:ponto_terminal/app/ui/punch_screen.dart';
 import 'package:ponto_terminal/app/ui/status_screen.dart';
 import 'package:ponto_terminal/app/ui/theme.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_profile_store.dart';
 import 'package:ponto_terminal/features/activation/application/terminal_state.dart';
+import 'package:ponto_terminal/features/face/application/use_cases/recognize_and_punch.dart';
+
+import '../support/face_fixtures.dart';
 
 /// Capturas das telas em tamanhos de celular e tablet, com as fontes reais.
 /// Só grava PNG com SCREENSHOTS_DIR definido; sempre falha se houver estouro
@@ -30,8 +37,11 @@ final screens = <String, Widget Function()>{
   'ativar': () => ActivationScreen(state: const NeedsActivation(), onActivate: (_) async {}),
   'erro-limite': () => ActivationScreen(state: const ActivationFailed(ActivationError.rateLimited, retryAfter: Duration(minutes: 7)), onActivate: (_) async {}),
   'ativando': () => ActivationScreen(state: const Activating(ActivationStep.verifyingCode), onActivate: (_) async {}),
-  'pronto': () => StatusScreen(state: Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'), now: () => at),
-  'sem-conexao': () => StatusScreen(state: Ready(profile: profile, online: false, pendingCount: 3, clockQuality: 'UNCERTAIN'), now: () => at.add(const Duration(minutes: 30))),
+  'ponto': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED')),
+  'ponto-registrado': () => punch(Ready(profile: profile, online: true, pendingCount: 1, clockQuality: 'TRUSTED'), result: PunchRegistered('Maria S.', at)),
+  'ponto-nao-reconhecido': () => punch(Ready(profile: profile, online: false, pendingCount: 3, clockQuality: 'UNCERTAIN'), result: const NotRecognized()),
+  'ponto-sem-cadastro': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'), roster: 0),
+  'cadastro-codigo': () => EnrollScreen(camera: _camera, embed: (_, _) async => syntheticVector(1), claim: (_) async => throw UnimplementedError(), complete: (_, _) async {}, onClose: () {}),
   'revogado': () => BlockedScreen(state: Blocked(BlockedReason.revoked, profile)),
 };
 
@@ -72,3 +82,17 @@ void main() {
     }
   }
 }
+
+Widget _camera(FrameHandler _) => const ColoredBox(color: Color(0xFF0D0E0E));
+
+Widget punch(Ready state, {RecognitionOutcome? result, int roster = 12}) => PunchScreen(
+      state: state,
+      rosterCount: roster,
+      engine: FaceEngineStatus.ready,
+      camera: _camera,
+      embed: (_, _) async => syntheticVector(1),
+      recognize: (_) async => const NotRecognized(),
+      onEnroll: () {},
+      now: () => at,
+      initialResult: result,
+    );

@@ -76,34 +76,6 @@ void main() {
   });
 
   group('terminal ativado', () {
-    final at = DateTime(2026, 11, 30, 14, 32);
-
-    testWidgets('conectado: relógio, nome, estabelecimento e aviso de que o ponto vem depois', (t) async {
-      await pump(t, StatusScreen(state: Ready(profile: profile.copyWith(lastContactAt: at), online: true, pendingCount: 0, clockQuality: 'TRUSTED'), now: () => at));
-      expect(find.text('14:32'), findsOneWidget);
-      expect(find.text('segunda-feira, 30 de novembro'), findsOneWidget);
-      expect(find.textContaining('Tablet da recepção', findRichText: true), findsOneWidget);
-      expect(find.textContaining('Loja Centro', findRichText: true), findsOneWidget);
-      expect(find.text('Conectado'), findsOneWidget);
-      expect(find.textContaining('O registro de ponto ainda não está disponível', findRichText: true), findsOneWidget);
-      expect(find.text('Confiável'), findsOneWidget);
-      expect(find.text('agora'), findsOneWidget);
-    });
-
-    testWidgets('sem conexão: desde quando, e que continua funcionando', (t) async {
-      await pump(
-        t,
-        StatusScreen(state: Ready(profile: profile.copyWith(lastContactAt: at), online: false, pendingCount: 3, clockQuality: 'UNCERTAIN'), now: () => at.add(const Duration(minutes: 30))),
-        b: Brightness.dark,
-      );
-      expect(find.text('Sem conexão desde 14:32'), findsOneWidget);
-      expect(find.textContaining('continua funcionando e tenta reconectar sozinho', findRichText: true), findsOneWidget);
-      expect(find.text('há 30 min'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
-      expect(find.text('Incerto'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-    });
-
     testWidgets('bloqueios: suspenso, escopo desativado, revogado e manutenção', (t) async {
       for (final (state, title) in [
         (const Blocked(BlockedReason.suspended, profile), 'Terminal suspenso'),

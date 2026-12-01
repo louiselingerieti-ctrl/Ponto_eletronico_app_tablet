@@ -49,3 +49,6 @@ app.*.map.json
 
 # Protótipos HTML de tela (não vão para o repositório)
 prototipos/
+
+# Modelos faciais (~39 MB): baixados e conferidos por tools/fetch_models.sh. As licenças entram no git.
+assets/models/*.onnx

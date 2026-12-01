@@ -24,6 +24,11 @@ class TerminalColors extends ThemeExtension<TerminalColors> {
   Color get orange => const Color(0xFFF36B39);
   Color get onOrange => const Color(0xFF251B15);
 
+  /// Fundo da câmera e texto/faixa por cima dela (iguais nos dois temas).
+  Color get camera => const Color(0xFF0D0E0E);
+  Color get onCamera => const Color(0xFFFFFFFF);
+  Color get cameraScrim => const Color(0xA6000000);
+
   static const light = TerminalColors(
     bg: Color(0xFFF4F5F6),
     paper: Color(0xFFFFFFFF),
@@ -162,4 +167,8 @@ abstract final class Lucide {
   static const pause = IconData(0xe132, fontFamily: _f);
   static const ban = IconData(0xe055, fontFamily: _f);
   static const wrench = IconData(0xe1b1, fontFamily: _f);
+  static const scanFace = IconData(0xe375, fontFamily: _f);
+  static const users = IconData(0xe1a4, fontFamily: _f);
+  static const userPlus = IconData(0xe1a2, fontFamily: _f);
+  static const x = IconData(0xe1b2, fontFamily: _f);
 }

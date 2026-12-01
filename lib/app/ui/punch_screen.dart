@@ -1,0 +1,293 @@
+import 'dart:async';
+
+import 'package:face_engine/core.dart';
+import 'package:flutter/material.dart';
+
+import '../../features/activation/application/terminal_state.dart';
+import '../../features/face/application/use_cases/recognize_and_punch.dart';
+import 'face_camera.dart';
+import 'face_flow.dart';
+import 'status_screen.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+const _clockLabel = {'TRUSTED': 'Confiável', 'DRIFT_SUSPECTED': 'Pode estar adiantado ou atrasado', 'UNCERTAIN': 'Incerto'};
+
+/// Texto do resultado na tela (contrato facial v1, seção 4).
+String outcomeText(RecognitionOutcome o) => switch (o) {
+      PunchRegistered(:final displayName, :final at) => 'Ponto registrado — $displayName — ${hourMinute(at)}',
+      AlreadyRegistered(:final displayName, :final at) => 'Ponto já registrado — $displayName — ${hourMinute(at)}',
+      NotRecognized() => 'Não reconhecido. Tente de novo ou procure o RH.',
+      PunchNotRecorded() => 'O ponto NÃO foi registrado. Procure o RH.',
+    };
+
+/// Tela principal do terminal ativado: câmera frontal sempre ligada, prova de
+/// vida (virar o rosto), 1:N contra o roster local e registro do ponto.
+class PunchScreen extends StatefulWidget {
+  const PunchScreen({
+    super.key,
+    required this.state,
+    required this.rosterCount,
+    required this.engine,
+    required this.camera,
+    required this.embed,
+    required this.recognize,
+    required this.onEnroll,
+    this.now = DateTime.now,
+    this.resultHold = const Duration(seconds: 4),
+    this.initialResult,
+  });
+
+  final Ready state;
+  final int rosterCount;
+  final FaceEngineStatus engine;
+  final Widget Function(FrameHandler onFrame) camera;
+  final Embedder embed;
+  final Future<RecognitionOutcome> Function(FaceVector query) recognize;
+  final VoidCallback onEnroll;
+  final DateTime Function() now;
+
+  /// Quanto tempo o resultado fica na tela antes da próxima pessoa.
+  final Duration resultHold;
+
+  /// Resultado já na tela ao abrir (prévia e capturas de tela).
+  final RecognitionOutcome? initialResult;
+
+  @override
+  State<PunchScreen> createState() => _PunchScreenState();
+}
+
+class _PunchScreenState extends State<PunchScreen> {
+  late DateTime _now = widget.now();
+  Timer? _tick, _hold;
+  LivenessCheck _live = newLivenessCheck();
+  String _message = 'Olhe para o tablet';
+  late RecognitionOutcome? _result = widget.initialResult;
+  var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => _now = widget.now()));
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _hold?.cancel();
+    super.dispose();
+  }
+
+  bool get _canScan => widget.engine == FaceEngineStatus.ready && widget.rosterCount > 0;
+
+  void _holdThenReset(Duration d) {
+    _hold?.cancel();
+    _hold = Timer(d, () {
+      if (!mounted) return;
+      setState(() {
+        _live = newLivenessCheck();
+        _result = null;
+        _busy = false;
+        _message = 'Olhe para o tablet';
+      });
+    });
+  }
+
+  Future<void> _onFrame(AnalyzedFrame af) async {
+    if (!_canScan || _busy) return;
+    final st = _live.onFrame(af.faces, af.atMs);
+    if (st is Passed) {
+      _busy = true;
+      setState(() => _message = livenessMessage(st));
+      RecognitionOutcome out;
+      try {
+        final v = await widget.embed(af, st.capture.landmarks!);
+        out = await widget.recognize(v);
+      } catch (_) {
+        out = const NotRecognized();
+      }
+      if (!mounted) return;
+      setState(() {
+        _result = out;
+        _message = out is PunchRegistered || out is AlreadyRegistered ? 'Pronto' : 'Tente de novo';
+      });
+      _holdThenReset(widget.resultHold);
+      return;
+    }
+    if (st is Failed) {
+      _busy = true;
+      setState(() => _message = livenessMessage(st));
+      _holdThenReset(const Duration(milliseconds: 2500));
+      return;
+    }
+    final m = livenessMessage(st);
+    if (m != _message) setState(() => _message = m);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = TerminalLayout.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: l.page,
+        child: LayoutBuilder(builder: (context, box) {
+          final wide = box.maxWidth >= 840;
+          final left = _left(context);
+          if (wide) {
+            return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: left),
+              SizedBox(width: l.gap),
+              SizedBox(width: box.maxWidth < 1100 ? 380 : 440, child: _panel(context, scroll: true)),
+            ]);
+          }
+          // Celular: câmera em cima, informações embaixo (rolando).
+          return SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(height: (box.maxHeight * .55).clamp(220.0, 520.0), child: left),
+              SizedBox(height: l.gap),
+              _panel(context, scroll: false),
+            ]),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _left(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    Widget card(IconData icon, String title, String text, {Widget? action}) => Container(
+          decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
+          padding: EdgeInsets.all(l.cardPadding),
+          child: Center(
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: l.small ? 40 : 56, color: c.sub),
+                  SizedBox(height: l.small ? 12 : 20),
+                  Text(title, textAlign: TextAlign.center, style: tText(l.small ? 22 : 30, weight: 700, color: c.ink, height: 1.2)),
+                  SizedBox(height: l.small ? 8 : 14),
+                  Text(text, textAlign: TextAlign.center, style: tText(l.lead, color: c.sub, height: 1.5)),
+                  if (action != null) ...[SizedBox(height: l.small ? 16 : 24), action],
+                ]),
+              ),
+            ),
+          ),
+        );
+    switch (widget.engine) {
+      case FaceEngineStatus.loading:
+        return card(Lucide.loaderCircle, 'Preparando o reconhecimento…', 'Isso leva alguns segundos depois de ligar o tablet.');
+      case FaceEngineStatus.failed:
+        return card(Lucide.wrench, 'Reconhecimento indisponível', 'O tablet não conseguiu abrir o reconhecimento facial. Use o meio de registro de contingência e chame o suporte.');
+      case FaceEngineStatus.ready:
+        break;
+    }
+    if (widget.rosterCount == 0) {
+      return card(
+        Lucide.users,
+        'Ninguém foi cadastrado ainda',
+        'Para registrar o ponto aqui, cada pessoa precisa cadastrar o rosto neste tablet uma vez. O RH gera um código de cadastro no portal; com ele, toque em "Cadastrar rosto".',
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(TerminalSize.radiusSurface),
+      child: Stack(fit: StackFit.expand, children: [
+        widget.camera(_onFrame),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Semantics(
+            liveRegion: true,
+            child: Container(
+              margin: EdgeInsets.all(l.small ? 12 : 20),
+              padding: EdgeInsets.symmetric(horizontal: l.small ? 16 : 24, vertical: l.small ? 10 : 14),
+              decoration: BoxDecoration(color: c.cameraScrim, borderRadius: BorderRadius.circular(TerminalSize.radiusField)),
+              child: Text(_message, textAlign: TextAlign.center, style: tText(l.small ? 18 : 24, weight: 600, color: c.onCamera)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _panel(BuildContext context, {required bool scroll}) {
+    final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    final s = widget.state;
+    final p = s.profile;
+    final offline = !s.online;
+    final lastContact = p.lastContactAt?.toLocal();
+
+    final pill = Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(color: offline ? c.orangeSoft : c.successBg, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: offline ? c.warn : c.success, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Flexible(child: Text(offline ? (lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}') : 'Conectado', style: tText(15, weight: 600, color: offline ? c.warn : c.success))),
+        ]),
+      ),
+    );
+
+    final result = _result;
+    final Widget message = result == null
+        ? Notice(tone: Tone.info, icon: Lucide.scanFace, title: 'Para registrar o ponto,', text: 'olhe para a câmera e siga as instruções na tela.')
+        : Semantics(
+            liveRegion: true,
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(l.small ? 16 : 22),
+              decoration: BoxDecoration(
+                color: switch (result) { PunchRegistered() => c.successBg, AlreadyRegistered() => c.paper, _ => c.errorSoft },
+                border: Border.all(color: result is AlreadyRegistered ? c.line : Colors.transparent),
+                borderRadius: BorderRadius.circular(TerminalSize.radiusSurface),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(result is PunchRegistered || result is AlreadyRegistered ? Lucide.circleCheck : Lucide.triangleAlert, size: 32, color: switch (result) { PunchRegistered() => c.success, AlreadyRegistered() => c.ink, _ => c.error }),
+                const SizedBox(height: 10),
+                Text(outcomeText(result), style: tText(l.small ? 20 : 24, weight: 700, height: 1.3, color: switch (result) { PunchRegistered() => c.success, AlreadyRegistered() => c.ink, _ => c.error })),
+                if (result is AlreadyRegistered) ...[const SizedBox(height: 6), Text('Não é preciso registrar de novo agora.', style: tText(16, color: c.sub))],
+              ]),
+            ),
+          );
+
+    final children = <Widget>[
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Brand(), const Spacer()]),
+      const SizedBox(height: 12),
+      Align(alignment: Alignment.centerLeft, child: pill),
+      SizedBox(height: l.small ? 12 : 20),
+      Text(hourMinute(_now), style: tText(l.small ? 64 : 88, weight: 700, color: c.ink, height: 1, spacing: -2, features: const [FontFeature.tabularFigures()])),
+      const SizedBox(height: 6),
+      Text(longDate(_now), style: tText(l.small ? 17 : 20, color: c.sub)),
+      const SizedBox(height: 8),
+      Text([p.name, if (p.establishmentName.isNotEmpty) p.establishmentName].join(' · '), style: tText(l.small ? 15 : 17, weight: 600, color: c.ink)),
+      SizedBox(height: l.small ? 16 : 24),
+      message,
+      if (offline) ...[
+        const SizedBox(height: 12),
+        Notice(tone: Tone.warn, icon: Lucide.wifiOff, title: 'Sem internet.', text: 'Os pontos ficam guardados no tablet e são enviados quando a conexão voltar.'),
+      ],
+    ];
+    final footer = <Widget>[
+      Text('Pontos guardados no tablet: ${s.pendingCount} · Relógio: ${_clockLabel[s.clockQuality] ?? s.clockQuality}', style: tText(14, color: c.sub)),
+      const SizedBox(height: 4),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: widget.engine == FaceEngineStatus.ready ? widget.onEnroll : null,
+          style: TextButton.styleFrom(foregroundColor: c.sub, minimumSize: const Size(TerminalSize.minTouch, TerminalSize.minTouch), padding: const EdgeInsets.symmetric(horizontal: 8)),
+          icon: const Icon(Lucide.userPlus, size: 18),
+          label: Text('Cadastrar rosto', style: tText(16, weight: 600)),
+        ),
+      ),
+    ];
+    if (!scroll) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, SizedBox(height: l.gap), ...footer]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children))),
+      const SizedBox(height: 12),
+      ...footer,
+    ]);
+  }
+}

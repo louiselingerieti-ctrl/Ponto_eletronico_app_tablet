@@ -112,6 +112,67 @@ class ClockReferenceTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Roster facial ATIVO (o que o reconhecimento usa). Só muda na troca atômica
+/// depois de baixar o pacote inteiro (schema v2).
+@DataClassName('FaceCredentialRow')
+class FaceRosterTable extends Table {
+  @override
+  String get tableName => 'face_roster';
+
+  TextColumn get credentialId => text()();
+  IntColumn get version => integer()();
+  TextColumn get personId => text()();
+  TextColumn get employmentLinkId => text()();
+  TextColumn get companyId => text()();
+  TextColumn get displayName => text()();
+
+  /// 128 float32 little-endian (512 bytes), norma 1.
+  BlobColumn get template => blob()();
+  TextColumn get modelVersion => text()();
+  IntColumn get revision => integer()();
+
+  @override
+  Set<Column> get primaryKey => {credentialId};
+}
+
+/// Páginas do roster ainda em download. Esvaziado depois da troca ou de falha.
+@DataClassName('FaceRosterStagingRow')
+class FaceRosterStagingTable extends Table {
+  @override
+  String get tableName => 'face_roster_staging';
+
+  IntColumn get seq => integer().autoIncrement()();
+
+  /// UPSERT ou REVOKE.
+  TextColumn get op => text()();
+  IntColumn get revision => integer()();
+  TextColumn get credentialId => text()();
+  IntColumn get version => integer()();
+  TextColumn get personId => text().nullable()();
+  TextColumn get employmentLinkId => text().nullable()();
+  TextColumn get companyId => text().nullable()();
+  TextColumn get displayName => text().nullable()();
+  BlobColumn get template => blob().nullable()();
+  TextColumn get modelVersion => text().nullable()();
+}
+
+/// Revisão aplicada, `scopeRevision` com que a base foi montada e última revisão
+/// informada ao servidor (POST applied).
+@DataClassName('FaceRosterStateRow')
+class FaceRosterStateTable extends Table {
+  @override
+  String get tableName => 'face_roster_state';
+
+  IntColumn get id => integer().check(id.equals(1))();
+  IntColumn get appliedRevision => integer()();
+  IntColumn get scopeRevision => integer()();
+  IntColumn get reportedRevision => integer()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Gatilhos criados junto com o schema. São a última barreira: mesmo um bug no
 /// app não consegue editar ou apagar uma marcação ou sua pendência.
 const List<String> ledgerGuards = [
@@ -138,12 +199,16 @@ const List<String> ledgerGuards = [
   EventSyncTable,
   IncidentsTable,
   ClockReferenceTable,
+  FaceRosterTable,
+  FaceRosterStagingTable,
+  FaceRosterStateTable,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
+  /// v1: livro de pontos, fila, escopo, relógio (T1). v2: roster facial.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -156,9 +221,15 @@ class AppDatabase extends _$AppDatabase {
               .insert(DeviceSequenceTableCompanion.insert(id: const Value(1), nextValue: 1));
         },
         onUpgrade: (m, from, to) async {
-          // Nenhuma migração ainda. Cada nova versão: passo explícito + teste
-          // de migração interrompida antes de liberar a release.
-          throw UnsupportedError('Migração $from -> $to não implementada');
+          // Cada versão: passo explícito e idempotente (CREATE TABLE IF NOT
+          // EXISTS): se o app morrer no meio, a versão do schema não avança e o
+          // passo roda de novo na próxima abertura. Nada do livro é tocado.
+          if (from > to) throw UnsupportedError('Banco mais novo que o app ($from > $to)');
+          if (from < 2) {
+            await m.createTable(faceRosterTable);
+            await m.createTable(faceRosterStagingTable);
+            await m.createTable(faceRosterStateTable);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

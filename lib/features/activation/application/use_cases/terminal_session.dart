@@ -10,6 +10,7 @@ import '../../../sync/domain/sync_state.dart';
 import '../../domain/activation_code.dart';
 import '../../domain/device_assertion.dart';
 import '../ports/device_api.dart';
+import '../ports/device_authorization.dart';
 import '../ports/device_key.dart';
 import '../ports/device_profile_store.dart';
 import '../terminal_state.dart';
@@ -17,7 +18,8 @@ import '../terminal_state.dart';
 /// Ciclo de vida do terminal junto ao servidor: ativação e sincronização
 /// periódica (token curto → configuração → heartbeat). O escopo vem SÓ do
 /// servidor; o app só registra o que ouviu. Revogado é final: nada mais é chamado.
-class TerminalSession {
+/// Também empresta o token do terminal às outras rotas ([authorized]).
+class TerminalSession implements DeviceAuthorization {
   TerminalSession({
     required DeviceApi api,
     required DeviceKey key,
@@ -229,6 +231,30 @@ class TerminalSession {
     _interval = ack.nextHeartbeat > Duration.zero ? ack.nextHeartbeat : cfg.heartbeatInterval;
     _emit(await _ready(profile, online: true));
     return _interval;
+  }
+
+  @override
+  Future<T> authorized<T>(Future<T> Function(String accessToken) call) async {
+    final device = await _provisioning.load();
+    if (device == null) throw const DeviceApiFailure(DeviceApiFailureKind.unexpected, code: 'not_activated');
+    if (device.status == DeviceStatus.revoked) throw const DeviceApiFailure(DeviceApiFailureKind.revoked, code: 'device_revoked');
+    try {
+      final token = await _ensureToken(device);
+      try {
+        return await _call(() => call(token));
+      } on DeviceApiFailure catch (f) {
+        if (f.kind != DeviceApiFailureKind.tokenInvalid) rethrow;
+        _token = null;
+        final fresh = await _ensureToken(device);
+        return await _call(() => call(fresh));
+      }
+    } on DeviceApiFailure catch (f) {
+      // Recusa do terminal em qualquer rota muda o estado na hora (mesma regra do sync).
+      if (const {DeviceApiFailureKind.revoked, DeviceApiFailureKind.suspended, DeviceApiFailureKind.scopeInactive, DeviceApiFailureKind.credentialsInvalid}.contains(f.kind)) {
+        await _onFailure(device, f);
+      }
+      rethrow;
+    }
   }
 
   Future<String> _ensureToken(DeviceProvisioning device) async {

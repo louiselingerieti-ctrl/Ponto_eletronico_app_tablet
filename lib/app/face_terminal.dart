@@ -1,0 +1,132 @@
+import 'dart:async';
+
+import 'package:face_engine/face_engine.dart';
+import 'package:flutter/foundation.dart';
+
+import '../features/activation/application/terminal_state.dart';
+import '../features/activation/application/use_cases/terminal_session.dart';
+import '../features/device_health/application/ports/device_health_ports.dart';
+import '../features/face/application/ports/face_api.dart';
+import '../features/face/application/use_cases/enroll_face.dart';
+import '../features/face/application/use_cases/recognize_and_punch.dart';
+import '../features/face/application/use_cases/roster_sync.dart';
+import '../features/face/domain/face_policy.dart';
+import '../features/sync/application/use_cases/send_pending_events.dart';
+import 'ui/face_camera.dart';
+import 'ui/face_flow.dart';
+
+/// Ponte entre o reconhecimento facial e a UI: carrega o motor, mantém o
+/// roster em memória e roda os laços de sincronização (roster a cada 5 min,
+/// eventos a cada 30 s) enquanto o terminal está ativo.
+class FaceTerminal extends ChangeNotifier {
+  FaceTerminal({
+    required this.engine,
+    required RosterCache roster,
+    required RosterSync rosterSync,
+    required SendPendingEvents events,
+    required RecognizeAndPunch recognizer,
+    required EnrollFace enrollment,
+    required TerminalSession session,
+    required IncidentLog incidents,
+  })  : _roster = roster,
+        _rosterSync = rosterSync,
+        _events = events,
+        _recognizer = recognizer,
+        _enrollment = enrollment,
+        _session = session,
+        _incidents = incidents;
+
+  final FaceEngine engine;
+  final RosterCache _roster;
+  final RosterSync _rosterSync;
+  final SendPendingEvents _events;
+  final RecognizeAndPunch _recognizer;
+  final EnrollFace _enrollment;
+  final TerminalSession _session;
+  final IncidentLog _incidents;
+
+  FaceEngineStatus _status = FaceEngineStatus.loading;
+  FaceEngineStatus get status => _status;
+  int get rosterCount => _roster.entries.length;
+
+  Timer? _rosterTimer, _eventsTimer;
+  var _disposed = false, _wasReady = false;
+
+  Future<void> start() async {
+    _roster.addListener(_changed);
+    _session.addListener(_onSession);
+    await _roster.reload();
+    unawaited(_loadEngine());
+    _rosterTimer = Timer.periodic(FacePolicy.rosterInterval, (_) => _syncRoster());
+    _eventsTimer = Timer.periodic(SendPendingEvents.interval, (_) => _sendEvents());
+    _onSession(_session.state);
+  }
+
+  Future<void> _loadEngine() async {
+    try {
+      await engine.loadDetector();
+      await engine.load(SfaceModel.fp32);
+      _status = FaceEngineStatus.ready;
+    } catch (e) {
+      _status = FaceEngineStatus.failed;
+      try {
+        await _incidents.record('FACE_ENGINE_UNAVAILABLE', at: DateTime.now(), detail: e.runtimeType.toString());
+      } catch (_) {}
+    }
+    _changed();
+  }
+
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Logo que o terminal fica ativo (inclusive depois da ativação): baixa o roster e envia o que estiver pendente.
+  void _onSession(TerminalState s) {
+    final ready = s is Ready;
+    if (ready && !_wasReady) {
+      _syncRoster();
+      _sendEvents();
+    }
+    _wasReady = ready;
+  }
+
+  bool get _active => !_disposed && _session.state is Ready;
+
+  void _syncRoster() {
+    if (_active) _rosterSync.run().ignore();
+  }
+
+  /// Lotes de até 50; se o lote saiu inteiro, manda o próximo na hora (até 10 por rodada).
+  Future<void> _sendEvents() async {
+    for (var i = 0; i < 10 && _active; i++) {
+      try {
+        final r = await _events.run();
+        if (!r.drained) return;
+      } catch (_) {
+        return;
+      }
+    }
+  }
+
+  Future<FaceVector> embed(AnalyzedFrame af, FiveLandmarks landmarks) async => (await engine.embed(af.frame, landmarks)).vector;
+
+  Future<RecognitionOutcome> recognize(FaceVector query) async {
+    final out = await _recognizer.afterLiveness(query);
+    if (out is PunchRegistered) unawaited(_sendEvents());
+    return out;
+  }
+
+  Future<EnrollmentClaim> claim(String code) => _enrollment.claim(code);
+
+  Future<void> complete(EnrollmentClaim claim, List<FaceVector> samples) => _enrollment.complete(claim, samples);
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _rosterTimer?.cancel();
+    _eventsTimer?.cancel();
+    _roster.removeListener(_changed);
+    _session.removeListener(_onSession);
+    super.dispose();
+  }
+}

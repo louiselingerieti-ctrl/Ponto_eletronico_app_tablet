@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:face_engine/face_engine.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -16,19 +17,27 @@ import '../features/device_health/adapters/outbound/drift_device_health_stores.d
 import '../features/device_health/application/ports/device_health_ports.dart';
 import '../features/device_health/application/use_cases/evaluated_clock_monitor.dart';
 import '../features/device_health/application/use_cases/terminal_startup.dart';
+import '../features/face/adapters/outbound/drift_roster_store.dart';
+import '../features/face/application/ports/face_api.dart';
+import '../features/face/application/use_cases/enroll_face.dart';
+import '../features/face/application/use_cases/recognize_and_punch.dart';
+import '../features/face/application/use_cases/roster_sync.dart';
 import '../features/provisioning/adapters/outbound/drift_provisioning_store.dart';
 import '../features/provisioning/adapters/outbound/secure_storage_credential_store.dart';
 import '../features/provisioning/application/ports/device_credential_store.dart';
 import '../features/punch/adapters/outbound/drift_local_event_store.dart';
 import '../features/punch/application/use_cases/register_punch.dart';
 import '../features/sync/adapters/outbound/drift_sync_queue.dart';
+import '../features/sync/application/ports/events_api.dart';
+import '../features/sync/application/use_cases/send_pending_events.dart';
 import '../infrastructure/database/app_database.dart';
 import '../infrastructure/database/instance_lock.dart';
 import '../infrastructure/database/terminal_storage.dart';
+import 'face_terminal.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
-const appVersion = '0.2.1+3';
+const appVersion = '0.3.0+4';
 
 /// Origem da API (sem `/v1`). Em desenvolvimento:
 /// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).
@@ -36,15 +45,17 @@ const apiBaseUrl = String.fromEnvironment('PONTO_API_BASE_URL', defaultValue: 'h
 
 /// Serviços prontos para a UI. Widgets só falam com estes casos de uso.
 class TerminalServices {
-  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session);
+  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session, this.face);
 
   final AppDatabase database;
   final InstanceLock lock;
   final RegisterPunch registerPunch;
   final TerminalStartup startup;
   final TerminalSession session;
+  final FaceTerminal face;
 
   Future<void> dispose() async {
+    face.dispose();
     await database.close();
     await lock.release();
   }
@@ -72,8 +83,11 @@ Future<BootResult> bootTerminal({
   Directory? dataDirectory,
   DeviceCredentialStore? credentials,
   DeviceApi? deviceApi,
+  FaceApi? faceApi,
+  EventsApi? eventsApi,
   DeviceKey? deviceKey,
   DeviceProfileStore? profiles,
+  FaceEngine? faceEngine,
 }) async {
   // Application Support: fora de Documents/compartilhamento; backup desligado no manifest.
   final dir = dataDirectory ?? await getApplicationSupportDirectory();
@@ -115,8 +129,10 @@ Future<BootResult> bootTerminal({
         now: DateTime.now,
       );
       final platform = Platform.isAndroid ? await _androidPlatform() : (model: null, sdkInt: null);
+      // Um cliente HTTP só, com o token do terminal, para todas as rotas.
+      final http = HttpDeviceApi(apiBaseUrl);
       final session = TerminalSession(
-        api: deviceApi ?? HttpDeviceApi(apiBaseUrl),
+        api: deviceApi ?? http,
         key: deviceKey ?? AndroidKeystoreDeviceKey(),
         provisioning: provisioning,
         profiles: profiles ?? SecureStorageProfileStore(),
@@ -132,20 +148,36 @@ Future<BootResult> bootTerminal({
         model: platform.model,
         sdkInt: platform.sdkInt,
       );
-      final services = TerminalServices._(
-        database,
-        lock,
-        RegisterPunch(
-          provisioning: provisioning,
-          events: events,
-          clock: clock,
-          incidents: incidents,
-          newEventId: const Uuid().v4,
-          now: DateTime.now,
-        ),
-        startup,
-        session,
+      final registerPunch = RegisterPunch(
+        provisioning: provisioning,
+        events: events,
+        clock: clock,
+        incidents: incidents,
+        newEventId: const Uuid().v4,
+        now: DateTime.now,
       );
+      final rosterStore = DriftRosterStore(database);
+      final roster = RosterCache(rosterStore);
+      final rosterSync = RosterSync(
+        api: faceApi ?? http,
+        auth: session,
+        store: rosterStore,
+        cache: roster,
+        provisioning: provisioning,
+        incidents: incidents,
+        now: DateTime.now,
+      );
+      final face = FaceTerminal(
+        engine: faceEngine ?? FaceEngine(),
+        roster: roster,
+        rosterSync: rosterSync,
+        events: SendPendingEvents(api: eventsApi ?? http, auth: session, queue: queue, incidents: incidents, now: DateTime.now),
+        recognizer: RecognizeAndPunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, now: DateTime.now),
+        enrollment: EnrollFace(api: faceApi ?? http, auth: session, rosterSync: rosterSync, incidents: incidents, now: DateTime.now),
+        session: session,
+        incidents: incidents,
+      );
+      final services = TerminalServices._(database, lock, registerPunch, startup, session, face);
       return Booted(services, await startup.run());
   }
 }

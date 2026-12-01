@@ -31,7 +31,8 @@ Future<void> main() async {
       runApp(TerminalApp(home: MaintenanceHome(code: reason)));
     case Booted(:final services):
       final controller = TerminalController(services.session);
-      runApp(TerminalApp(home: TerminalHome(controller: controller)));
+      runApp(TerminalApp(home: TerminalHome(controller: controller, face: services.face)));
+      await services.face.start();
       await controller.start();
   }
 }

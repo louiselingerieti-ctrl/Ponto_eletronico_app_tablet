@@ -17,6 +17,9 @@ const _forbiddenInCore = [
   'dart:io',
   'dart:ui',
   'dart:ffi',
+  // Canal nativo do motor e câmera: só nas bordas (adapters/app). O núcleo usa package:face_engine/core.dart.
+  'package:face_engine/face_engine.dart',
+  'package:camera/',
 ];
 
 Iterable<File> _dartFilesUnder(String segment) => Directory('lib')
