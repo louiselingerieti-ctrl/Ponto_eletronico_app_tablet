@@ -2,7 +2,37 @@
 
 Terminal autônomo de registro de ponto, offline-first. Guia: `../Relatorio_Implementacao_Claude_Terminal_Flutter_v1_0.pdf`. Planejamento: [docs/fase-0-diagnostico.md](docs/fase-0-diagnostico.md). Contrato proposto com o backend: [docs/contrato-terminal-v1.md](docs/contrato-terminal-v1.md).
 
-> **Incremento atual: T1 — ativação e saúde do terminal (v0.2.0).** O tablet se ativa com o código gerado no portal (Terminais → Novo terminal), guarda a chave no Android Keystore, aparece Online no portal e manda heartbeat a cada 5 min. **Ainda não registra ponto** (incremento T2): a tela avisa isso. Sem biometria e sem modo quiosque.
+> **Incremento atual: T2 — reconhecimento facial e registro de ponto (v0.3.0).** Depois de ativado (T1), a tela principal é a câmera frontal: a pessoa olha, vira o rosto para um lado e volta (prova de vida), o tablet compara com os rostos cadastrados **no próprio aparelho** (1:N) e grava o ponto no livro local; os pontos vão para o servidor em lotes. O cadastro do rosto é presencial, com um código que o RH gera no portal. Sem modo quiosque. **Piloto em 1 tablet:** o limiar 0,50 ainda não foi medido com pessoas reais.
+
+## Reconhecimento facial e ponto (T2)
+
+Contrato: [docs/contrato-terminal-v1.md](docs/contrato-terminal-v1.md), seções 3 e 4 (resumo do contrato facial v1 combinado com o backend).
+
+| Peça | Onde | Nota |
+|---|---|---|
+| Motor | `packages/face_engine` | YuNet 2023mar (detecção, MIT) + SFace 2021dec fp32 (vetor de 128 números, Apache-2.0) no ONNX Runtime Android (MIT). Sem nuvem, sem licença paga, sem ML Kit/Firebase/telemetria |
+| Câmera | `lib/app/ui/face_camera.dart` | `camera` 0.12.2 (CameraX), quadros NV21 só em memória; uma câmera só para ponto e cadastro |
+| Constantes | `FacePolicy` (`lib/features/face/domain/face_policy.dart`) | limiar 0,50, margem 0,05, antirrepetição 60 s, 5 amostras, roster a cada 5 min, `sface-2021dec-fp32` / `f32le-128-l2` |
+| Ponto | `RecognizeAndPunch` | qualidade (`QualityRules`) → virar o rosto (`LivenessCheck`) → vetor → `Gallery` + `Identification.decide` → `RegisterPunch` (`BIOMETRIC_1N`, `identification`, `authorizationSnapshot`). Mesma pessoa em < 60 s não grava de novo |
+| Cadastro | `EnrollFace` + `EnrollScreen` | código XXXX-XXXX → claim → nome → prova de vida + 5 amostras → média normalizada → complete (template base64 f32le) → baixa o roster |
+| Roster | `RosterSync` + `DriftRosterStore` | manifest → páginas no staging → troca atômica numa transação → POST applied. Modelo diferente invalida o pacote; `scopeRevision` mudou = descarta e pede SNAPSHOT |
+| Envio | `SendPendingEvents` | a cada 30 s, lotes de até 50, `POST /v1/device-events/batch` com o payload canônico como texto; resultado aplicado conforme a tabela do contrato |
+| Banco | schema v2 (`face_roster`, `face_roster_staging`, `face_roster_state`) | migração v1 → v2 idempotente; o banco continua cifrado (sqlite3mc) |
+
+Telas (`lib/app/ui/`):
+
+- **Ponto** (`PunchScreen`): câmera à esquerda com a instrução por cima; à direita marca, conexão, relógio, data, terminal e o resultado — "Ponto registrado — Maria S. — 08:02", "Ponto já registrado — …" (repetição) ou "Não reconhecido. Tente de novo ou procure o RH." Sem roster: explica que ninguém foi cadastrado ainda. Embaixo, discreto, **Cadastrar rosto**. No celular, câmera em cima e informações embaixo.
+- **Cadastro** (`EnrollScreen`): código → "Cadastro de Maria S." → câmera com o progresso (prova de vida, amostras n de 5) → envio → "Rosto cadastrado". Se o rosto sai da câmera ou entra outra pessoa, recomeça.
+
+Privacidade: nenhuma imagem é gravada em disco nem enviada; o vetor só sai no `complete` do cadastro; incidentes e logs levam só códigos técnicos (nunca template, imagem ou nome). Os templates do roster ficam no banco cifrado.
+
+Modelos: os `.onnx` (~39 MB) **não** estão no git. Antes do primeiro build:
+
+```bash
+bash tools/fetch_models.sh       # baixa YuNet + SFace fp32 para assets/models/ e confere o SHA-256
+```
+
+As licenças (`assets/models/*-LICENSE.txt`) estão no git.
 
 ## Ativação e conexão (T1)
 
@@ -60,7 +90,8 @@ Reinstalar o app apaga a chave do Keystore: o tablet volta para "Ativar este tab
 flutter pub get
 dart run build_runner build      # gera lib/infrastructure/database/app_database.g.dart
 flutter analyze
-flutter test                     # 53 testes; rodam no Windows, sem Android
+flutter test                     # 170 testes; rodam no Windows, sem Android
+(cd packages/face_engine && flutter test)   # motor facial: decodificação do YuNet, alinhamento, prova de vida
 ```
 
 Para rodar no celular/tablet: falta instalar Android SDK command-line tools e uma JDK 17/21 (o Java 26 desta máquina não é suportado pelo Gradle). Ainda não foi feito.
@@ -77,6 +108,8 @@ lib/
     sync/           estados e backoff; SyncQueue (Drift)
     provisioning/   escopo do dispositivo; ProvisioningStore; DeviceCredentialStore
     device_health/  relógio e qualidade; incidentes; TerminalStartup
+    face/           roster (staging + troca atômica), cadastro, reconhecimento 1:N + ponto
+packages/face_engine/  motor facial (YuNet + SFace no ONNX Runtime; núcleo puro em core.dart)
 test/
   domain/           regras puras
   integration/      SQLite cifrado real em disco, processo morto à força
@@ -108,7 +141,6 @@ test/
 |---|---|---|
 | Persistência cifrada, transação, fila, livro, boot | Provisionamento sintético nos testes | Keystore protegido por hardware no tablet |
 | | `DartClockSignalSource`: sem `elapsedRealtime`/boot count → toda marcação sai `UNCERTAIN` | Canal Android de relógio |
-| | `IdentificationEvidence` com `modelVersion: mock-not-secure-0` nos testes | Biometria, vivacidade (Fase 3) |
-| | Tela de boot técnica em `main.dart` | Protótipo da interface pública (Fase 3) |
+| Roster, envio de eventos, antirrepetição, template f32le, migração v1→v2 (com interrupção) | Vetores de rosto sintéticos nos testes (nenhum rosto real) | Câmera, YuNet/SFace e prova de vida no tablet real; limiar 0,50 sem medição |
+| | Servidor falso (HTTP local) nos testes do adaptador | Ensaio de ponta a ponta das rotas faciais com o backend novo |
 | | | Lock de instância por processo no Android |
-| | | Migração interrompida: só existe a v1; teste entra junto com a v2 |

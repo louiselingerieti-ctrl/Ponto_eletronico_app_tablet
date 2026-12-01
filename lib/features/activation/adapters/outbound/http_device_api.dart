@@ -3,12 +3,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../application/ports/device_api.dart';
+import '../../../face/application/ports/face_api.dart';
+import '../../../face/domain/face_policy.dart';
+import '../../../face/domain/roster.dart';
+import '../../../sync/application/ports/events_api.dart';
+import '../../../sync/application/ports/sync_queue.dart';
 import '../../domain/device_assertion.dart';
 
 /// Cliente HTTP do contrato do terminal (backend `device.contracts.ts`).
 /// Só HTTPS, salvo o próprio computador ou o emulador (10.0.2.2) em desenvolvimento.
 /// Cookie e sessão humana nunca são usados: só `Authorization: Bearer <token do terminal>`.
-class HttpDeviceApi implements DeviceApi {
+class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
   HttpDeviceApi(String baseUrl, {HttpClient? client, this.timeout = const Duration(seconds: 15)})
       : _base = _validated(baseUrl),
         _client = client ?? (HttpClient()..connectionTimeout = const Duration(seconds: 10));
@@ -93,13 +98,114 @@ class HttpDeviceApi implements DeviceApi {
     return HeartbeatAck(nextHeartbeat: Duration(seconds: _i(j, 'nextHeartbeatInSeconds')), serverTime: _t(j, 'serverTime'));
   }
 
+  // ------------------------------------------------------- facial (contrato facial v1)
+  @override
+  Future<EnrollmentClaim> claimEnrollment(String accessToken, String code) async {
+    final j = await _call('POST', '/v1/device/enrollments/claim', bearer: accessToken, body: {'code': code});
+    return EnrollmentClaim(
+      enrollmentId: _s(j, 'enrollmentId'),
+      employmentLinkId: _s(j, 'employmentLinkId'),
+      personId: _s(j, 'personId'),
+      companyId: _s(j, 'companyId'),
+      displayName: _s(j, 'displayName'),
+      expiresAt: _t(j, 'expiresAt'),
+    );
+  }
+
+  @override
+  Future<EnrollmentCompleted> completeEnrollment(String accessToken, String enrollmentId, {required String templateBase64, required int samples}) async {
+    final j = await _call('POST', '/v1/device/enrollments/${Uri.encodeComponent(enrollmentId)}/complete', bearer: accessToken, body: {
+      'template': templateBase64,
+      'templateFormat': FacePolicy.templateFormat,
+      'modelVersion': FacePolicy.modelVersion,
+      'samples': samples,
+      'liveness': 'PASSED',
+    });
+    return EnrollmentCompleted(credentialId: _s(j, 'credentialId'), version: _i(j, 'version'), rosterRevision: _i(j, 'rosterRevision'));
+  }
+
+  @override
+  Future<RosterManifest> rosterManifest(String accessToken, {required int sinceRevision}) async {
+    final j = await _call('GET', '/v1/device/roster/manifest', bearer: accessToken, query: {if (sinceRevision > 0) 'sinceRevision': '$sinceRevision'});
+    final model = j['model'];
+    if (model is! Map<String, dynamic>) throw _contract('model');
+    return RosterManifest(
+      rosterRevision: _i(j, 'rosterRevision'),
+      baseRevision: _i(j, 'baseRevision'),
+      mode: RosterMode.fromWire(_s(j, 'mode')) ?? (throw _contract('mode')),
+      itemCount: _i(j, 'itemCount'),
+      scopeRevision: _i(j, 'scopeRevision'),
+      modelVersion: _s(model, 'version'),
+      templateFormat: _s(model, 'templateFormat'),
+    );
+  }
+
+  @override
+  Future<RosterPage> rosterItems(String accessToken, {required int sinceRevision, required int rosterRevision, String? cursor, int limit = 100}) async {
+    final j = await _call('GET', '/v1/device/roster/items', bearer: accessToken, query: {
+      'sinceRevision': '$sinceRevision',
+      'rosterRevision': '$rosterRevision',
+      'cursor': ?cursor,
+      'limit': '$limit',
+    });
+    final items = j['items'], page = j['page'];
+    if (items is! List || page is! Map) throw _contract('items');
+    final next = page['nextCursor'];
+    if (next != null && (next is! String || next.isEmpty)) throw _contract('nextCursor');
+    return RosterPage(items: [for (final i in items) _rosterItem(i)], nextCursor: next as String?);
+  }
+
+  static RosterItemDto _rosterItem(Object? raw) {
+    if (raw is! Map<String, dynamic>) throw _contract('item');
+    return switch (raw['op']) {
+      'UPSERT' => RosterUpsertDto(
+          revision: _i(raw, 'revision'),
+          credentialId: _s(raw, 'credentialId'),
+          version: _i(raw, 'version'),
+          personId: _s(raw, 'personId'),
+          employmentLinkId: _s(raw, 'employmentLinkId'),
+          companyId: _s(raw, 'companyId'),
+          displayName: _s(raw, 'displayName'),
+          modelVersion: _s(raw, 'modelVersion'),
+          template: _s(raw, 'template'),
+        ),
+      'REVOKE' => RosterRevokeDto(revision: _i(raw, 'revision'), credentialId: _s(raw, 'credentialId'), version: _i(raw, 'version')),
+      _ => throw _contract('op'),
+    };
+  }
+
+  @override
+  Future<void> rosterApplied(String accessToken, int rosterRevision) async {
+    await _call('POST', '/v1/device/roster/applied', bearer: accessToken, body: {'rosterRevision': rosterRevision});
+  }
+
+  // ------------------------------------------------------------------ eventos
+  @override
+  Future<List<EventResult>> sendEvents(String accessToken, List<OutboundEvent> events) async {
+    final j = await _call('POST', '/v1/device-events/batch', bearer: accessToken, body: eventBatchBody(events));
+    final results = j['results'];
+    if (results is! List) throw _contract('results');
+    return [
+      for (final r in results)
+        if (r is Map<String, dynamic>)
+          EventResult(
+            index: _i(r, 'index'),
+            eventId: r['eventId'] is String ? r['eventId'] as String : null,
+            status: EventResultStatus.fromWire(_s(r, 'status')) ?? (throw _contract('status')),
+            code: r['code'] is String ? r['code'] as String : null,
+          )
+        else
+          throw _contract('result'),
+    ];
+  }
+
   // ------------------------------------------------------------- transporte
-  Future<Map<String, dynamic>> _call(String method, String path, {Map<String, Object?>? body, String? bearer}) async {
+  Future<Map<String, dynamic>> _call(String method, String path, {Map<String, Object?>? body, String? bearer, Map<String, String>? query}) async {
     final int status;
     final String text;
     final String? requestId, retryAfter;
     try {
-      final req = await _client.openUrl(method, _base.replace(path: path)).timeout(timeout);
+      final req = await _client.openUrl(method, _base.replace(path: path, queryParameters: query == null || query.isEmpty ? null : query)).timeout(timeout);
       req.headers
         ..set(HttpHeaders.acceptHeader, 'application/json')
         ..set('x-contract-version', '1');
@@ -132,7 +238,9 @@ class HttpDeviceApi implements DeviceApi {
     }
     if (status >= 200 && status < 300) {
       if (decoded is Map<String, dynamic>) return decoded;
-      throw DeviceApiFailure(DeviceApiFailureKind.unexpected, code: 'invalid_response', requestId: requestId);
+      // Sem corpo (204, ou 2xx vazio): sucesso; quem precisa de campos falha na leitura deles.
+      if (text.isEmpty) return const {};
+      throw DeviceApiFailure(DeviceApiFailureKind.unexpected, code: 'invalid_response', requestId: requestId, status: status);
     }
     final err = decoded is Map && decoded['error'] is Map ? decoded['error'] as Map : const {};
     final code = err['code'] is String ? err['code'] as String : null;
@@ -140,6 +248,7 @@ class HttpDeviceApi implements DeviceApi {
       _kindOf(status, code),
       code: code,
       requestId: requestId,
+      status: status,
       retryAfter: status == 429 ? Duration(seconds: int.tryParse(retryAfter ?? '') ?? 60) : null,
     );
   }
@@ -148,7 +257,7 @@ class HttpDeviceApi implements DeviceApi {
     if (status == 429) return DeviceApiFailureKind.rateLimited;
     if (status >= 500) return DeviceApiFailureKind.network;
     return switch (code) {
-      'activation_code_invalid' => DeviceApiFailureKind.invalidCode,
+      'activation_code_invalid' || 'enrollment_code_invalid' => DeviceApiFailureKind.invalidCode,
       'device_suspended' => DeviceApiFailureKind.suspended,
       'device_revoked' => DeviceApiFailureKind.revoked,
       'device_scope_inactive' => DeviceApiFailureKind.scopeInactive,

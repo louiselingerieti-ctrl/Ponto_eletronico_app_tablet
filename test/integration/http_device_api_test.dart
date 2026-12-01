@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/features/activation/adapters/outbound/http_device_api.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_api.dart';
 import 'package:ponto_terminal/features/activation/domain/device_assertion.dart';
+import 'package:ponto_terminal/features/face/application/ports/face_api.dart';
+import 'package:ponto_terminal/features/face/domain/roster.dart';
+import 'package:ponto_terminal/features/sync/application/ports/events_api.dart';
+import 'package:ponto_terminal/features/sync/application/ports/sync_queue.dart';
 
 /// Cliente HTTP contra um servidor local que responde como o backend.
 void main() {
@@ -137,5 +141,92 @@ void main() {
     expect(() => HttpDeviceApi('https://api-ponto.margemshop.com.br/v1'), throwsArgumentError, reason: 'sem caminho');
     HttpDeviceApi('https://api-ponto.margemshop.com.br').close();
     HttpDeviceApi('http://10.0.2.2:3000').close();
+  });
+
+  group('facial e eventos (contrato facial v1)', () {
+    test('lote de eventos: payload como TEXTO + sha256; resultados por item', () async {
+      respond = json(200, {
+        'results': [
+          {'index': 0, 'eventId': 'e1', 'status': 'ACCEPTED', 'code': null, 'serverReceivedAt': '2026-12-01T11:02:34.000Z', 'punch': {'id': 'p', 'kind': 'entry', 'workDate': '2026-12-01'}},
+          {'index': 1, 'eventId': null, 'status': 'REJECTED', 'code': 'payload_invalid', 'serverReceivedAt': '2026-12-01T11:02:34.000Z'},
+        ],
+      });
+      final r = await api.sendEvents('tok', const [
+        OutboundEvent(eventId: 'e1', canonicalPayload: '{"a":1}', payloadSha256: 'ab', attempts: 0),
+        OutboundEvent(eventId: 'e2', canonicalPayload: '{"b":"ç"}', payloadSha256: 'cd', attempts: 2),
+      ]);
+      final req = received.single;
+      expect([req.method, req.path, req.headers['authorization']], ['POST', '/v1/device-events/batch', 'Bearer tok']);
+      expect(req.body, {
+        'events': [
+          {'payload': '{"a":1}', 'payloadSha256': 'ab'},
+          {'payload': '{"b":"ç"}', 'payloadSha256': 'cd'},
+        ],
+      });
+      expect(r.map((e) => (e.index, e.eventId, e.status, e.code)), [(0, 'e1', EventResultStatus.accepted, null), (1, null, EventResultStatus.rejected, 'payload_invalid')]);
+    });
+
+    test('400 do lote chega com o status', () async {
+      respond = json(400, error('batch_too_large'));
+      await expectLater(api.sendEvents('tok', const []), throwsA(isA<DeviceApiFailure>().having((f) => f.status, 'status', 400).having((f) => f.code, 'code', 'batch_too_large')));
+    });
+
+    test('roster: manifest sem sinceRevision para SNAPSHOT; items com os parâmetros; applied 200 ou 204', () async {
+      final queries = <Map<String, String>>[];
+      respond = (req) async {
+        queries.add(req.uri.queryParameters);
+        switch (req.uri.path) {
+          case '/v1/device/roster/manifest':
+            await json(200, {
+              'rosterRevision': 43, 'baseRevision': 0, 'mode': 'SNAPSHOT', 'itemCount': 2, 'scopeRevision': 2,
+              'model': {'version': 'sface-2021dec-fp32', 'templateFormat': 'f32le-128-l2'}, 'issuedAt': '2026-12-01T11:00:00.000Z',
+            })(req);
+          case '/v1/device/roster/items':
+            await json(200, {
+              'items': [
+                {'op': 'UPSERT', 'revision': 41, 'credentialId': 'c1', 'version': 2, 'personId': 'p', 'employmentLinkId': 'l', 'companyId': 'co', 'displayName': 'Maria S.', 'modelVersion': 'sface-2021dec-fp32', 'template': 'AAAA'},
+                {'op': 'REVOKE', 'revision': 42, 'credentialId': 'c0', 'version': 1},
+              ],
+              'page': {'nextCursor': null},
+            })(req);
+          default:
+            await json(200, {'rosterRevision': 43})(req);
+        }
+      };
+      final m = await api.rosterManifest('tok', sinceRevision: 0);
+      expect([m.rosterRevision, m.mode, m.itemCount, m.scopeRevision, m.modelVersion], [43, RosterMode.snapshot, 2, 2, 'sface-2021dec-fp32']);
+      await api.rosterManifest('tok', sinceRevision: 40);
+      final page = await api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43, limit: 100);
+      expect(page.items.first, isA<RosterUpsertDto>().having((u) => u.displayName, 'displayName', 'Maria S.'));
+      expect(page.items.last, isA<RosterRevokeDto>().having((u) => u.credentialId, 'credentialId', 'c0'));
+      expect(page.nextCursor, isNull);
+      await api.rosterApplied('tok', 43);
+      expect(queries.take(3), [<String, String>{}, {'sinceRevision': '40'}, {'sinceRevision': '0', 'rosterRevision': '43', 'limit': '100'}]);
+      expect(received.last.body, {'rosterRevision': 43});
+      // 204 sem corpo também é sucesso (qualquer 2xx).
+      respond = (req) async {
+        req.response.statusCode = 204;
+        await req.response.close();
+      };
+      await api.rosterApplied('tok', 44);
+    });
+
+    test('cadastro: claim e complete com o corpo do contrato', () async {
+      respond = (req) async => req.uri.path.endsWith('/claim')
+          ? json(200, {'enrollmentId': 'en1', 'employmentLinkId': 'l', 'personId': 'p', 'companyId': 'c', 'displayName': 'Maria S.', 'expiresAt': '2026-12-01T11:10:00.000Z'})(req)
+          : json(201, {'credentialId': 'cr', 'version': 1, 'rosterRevision': 43})(req);
+      final c = await api.claimEnrollment('tok', 'K7QM-XP3D');
+      expect([c.enrollmentId, c.displayName], ['en1', 'Maria S.']);
+      final done = await api.completeEnrollment('tok', 'en1', templateBase64: 'QUJD', samples: 5);
+      expect(done.rosterRevision, 43);
+      expect(received.first.body, {'code': 'K7QM-XP3D'});
+      expect(received.last.path, '/v1/device/enrollments/en1/complete');
+      expect(received.last.body, {'template': 'QUJD', 'templateFormat': 'f32le-128-l2', 'modelVersion': 'sface-2021dec-fp32', 'samples': 5, 'liveness': 'PASSED'});
+    });
+
+    test('código de cadastro inválido vira invalidCode', () async {
+      respond = json(404, error('enrollment_code_invalid'));
+      await expectLater(api.claimEnrollment('tok', 'X'), throwsA(isA<DeviceApiFailure>().having((f) => f.kind, 'kind', DeviceApiFailureKind.invalidCode)));
+    });
   });
 }

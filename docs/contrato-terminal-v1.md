@@ -6,7 +6,7 @@ Princípios:
 
 - O servidor resolve o escopo pela **credencial do dispositivo**. `tenantId`/`companyId` enviados pelo terminal são apenas conferidos, nunca usados como autorização.
 - Conta humana (Better Auth) não autentica o coletor.
-- Template biométrico só trafega nas rotas de roster; nunca em eventos, ACKs ou logs.
+- Template biométrico só trafega em `GET /v1/device/roster/items` e `POST /v1/device/enrollments/{id}/complete`; nunca em eventos, ACKs ou logs.
 - `contractVersion` (inteiro) acompanha toda requisição no header `X-Contract-Version: 1`.
 
 ## 1. Identidade do dispositivo
@@ -56,98 +56,91 @@ Proposta (decisão aberta com o backend):
 
 ## 3. Roster biométrico
 
-### `GET /v1/device/roster/manifest?sinceRevision=<n|omitido>`
+Fonte única: **contrato facial v1** (seção 2), combinado com o backend em 01/12/2026. Implementado no app v0.3.0 (`lib/features/face`). Template: `templateFormat = "f32le-128-l2"` (128 float32 little-endian = 512 bytes, norma 1, base64 padrão), `modelVersion = "sface-2021dec-fp32"`. O template só trafega em `GET /v1/device/roster/items` (volta) e `POST /v1/device/enrollments/{id}/complete` (ida).
+
+### `GET /v1/device/roster/manifest?sinceRevision=<n>`
 
 ```json
-{
-  "tenantId": "uuid", "deviceId": "uuid", "scopeRevision": 3,
-  "rosterRevision": 42, "baseRevision": 40,
-  "mode": "DELTA | SNAPSHOT",
-  "issuedAt": "...", "offlineValidUntil": "... | null",
-  "model": { "version": "string", "templateFormat": "string" },
-  "itemCount": 5, "pageCount": 1,
-  "itemsSha256": "hex (sobre itens canônicos em ordem)",
-  "signature": "opcional: JWS do manifesto, se o modelo de ameaça exigir"
-}
+{ "rosterRevision": 43, "baseRevision": 40, "mode": "DELTA | SNAPSHOT", "itemCount": 3, "scopeRevision": 2,
+  "model": { "version": "sface-2021dec-fp32", "templateFormat": "f32le-128-l2" }, "issuedAt": "..." }
 ```
 
-`SNAPSHOT` quando `sinceRevision` é omitido, inválido ou antigo demais. `410 REVISION_TOO_OLD` força snapshot.
+- `sinceRevision` omitido (o app omite quando a revisão aplicada é 0) → `SNAPSHOT` (`baseRevision` 0, só `UPSERT` de ativos). Com `sinceRevision` → `DELTA` (`UPSERT` e `REVOKE`).
+- `scopeRevision` diferente do gravado com a base local → o app **descarta a base na hora** (ninguém do escopo antigo reconhece aqui), registra `ROSTER_SCOPE_CHANGED` e pede `SNAPSHOT`.
 
-### `GET /v1/device/roster/items?rosterRevision=42&cursor=...&limit=...`
+### `GET /v1/device/roster/items?sinceRevision=<n>&rosterRevision=<m>&cursor=<c>&limit=100`
 
 ```json
-{
-  "items": [
-    {
-      "op": "UPSERT",
-      "credentialId": "uuid", "version": 7,
-      "personId": "uuid", "employmentLinkId": "uuid", "companyId": "uuid",
-      "displayName": "Primeiro nome + inicial",
-      "template": "base64 (cifrado em trânsito por TLS)"
-    },
-    { "op": "REVOKE", "credentialId": "uuid", "version": 8 }
-  ],
-  "page": { "nextCursor": "string | null" }
-}
+{ "items": [
+    { "op": "UPSERT", "revision": 41, "credentialId": "uuid", "version": 2, "personId": "uuid",
+      "employmentLinkId": "uuid", "companyId": "uuid", "displayName": "Maria S.",
+      "modelVersion": "sface-2021dec-fp32", "template": "base64" },
+    { "op": "REVOKE", "revision": 42, "credentialId": "uuid", "version": 1 } ],
+  "page": { "nextCursor": "string | null" } }
 ```
 
-O servidor aplica o mesmo escopo da credencial no SQL e no objeto biométrico: pedir um `credentialId` conhecido mas fora do escopo retorna `404`. Se usar URL temporária de Storage, ela expira e não é logada.
+### `POST /v1/device/roster/applied` → `200 { "rosterRevision": n }` (o app aceita qualquer 2xx)
 
-App: grava páginas em staging; ativa somente após a última página, contagem e hash conferidos, tenant/dispositivo/companhias batendo e modelo compatível. Item de companhia fora de `companyIds` invalida o pacote inteiro.
+`{ "rosterRevision": 43 }`, só depois da troca local inteira. Se falhar, a rodada seguinte repete (o app guarda a última revisão informada).
 
-### `POST /v1/device/roster/applied`
+### O que o app faz (a cada 5 min, logo depois de ativar e logo depois de um cadastro)
 
-`{ "rosterRevision": 42, "itemsSha256": "...", "appliedAt": "..." }` → `204`. Enviado só depois da troca atômica local.
+1. manifest (`sinceRevision` = revisão aplicada); confere modelo, formato, modo e `baseRevision`;
+2. páginas de items → tabela de **staging** (`face_roster_staging`, banco cifrado), conferindo em cada item: revisão em `(since, rosterRevision]` e em ordem, `modelVersion`, companhia dentro de `companyIds` do terminal, template decodificável (512 bytes, sem NaN, norma 1 ± 0,01);
+3. total do staging = `itemCount`;
+4. **troca atômica numa transação**: confere que a revisão aplicada não mudou; `SNAPSHOT` apaga e regrava a base; `DELTA` aplica em ordem (`UPSERT` não volta para versão mais velha; `REVOKE` apaga a versão informada e as anteriores); grava `rosterRevision` e `scopeRevision` aplicados; esvazia o staging;
+5. `POST applied`.
+
+Qualquer item inválido (inclusive **um único** `modelVersion` diferente) invalida o pacote inteiro: a base anterior fica, o staging é esvaziado, incidente `ROSTER_PACKAGE_INVALID` (detalhe = motivo técnico, nunca o template). Queda de rede no meio: base anterior intacta.
+
+### Cadastro presencial (contrato facial v1, seção 1)
+
+`POST /v1/device/enrollments/claim` `{ "code": "K7QM-XP3D" }` → nome; o app colhe prova de vida + 5 amostras, faz a média normalizada e manda `POST /v1/device/enrollments/{id}/complete` `{ template, templateFormat, modelVersion, samples: 5, liveness: "PASSED" }` → `201 { credentialId, version, rosterRevision }`; em seguida sincroniza o roster. Código com o mesmo alfabeto do código de ativação (`ABCDEFGHJKMNPQRSTWXYZ23456789`). Erros: `404 enrollment_code_invalid`, `429 rate_limited`, `404 enrollment_not_found` (venceu ou já concluído), `422 template_invalid | model_unsupported | liveness_required`.
 
 ## 4. Eventos
 
 ### `POST /v1/device-events/batch`
 
-Lote limitado (proposta: até 100 eventos ou 256 KB).
+Até 100 eventos e 256 KB por requisição no servidor; o app manda **até 50** por lote, a cada 30 s (e logo depois de um ponto), com o token do terminal.
 
 ```json
-{
-  "events": [
-    {
-      "eventId": "uuid v4",
-      "contractVersion": 1,
-      "tenantId": "uuid", "companyId": "uuid", "establishmentId": "uuid",
-      "personId": "uuid", "employmentLinkId": "uuid",
-      "deviceId": "uuid", "deviceSequence": 1234,
-      "occurredAt": "2026-11-09T11:02:33.120-03:00",
-      "utcOffsetMinutes": -180, "timeZone": "America/Sao_Paulo",
-      "clock": {
-        "quality": "TRUSTED | DRIFT_SUSPECTED | UNCERTAIN",
-        "elapsedRealtimeMs": 123456789, "bootCount": 17,
-        "lastTrustedSyncAt": "... | null"
-      },
-      "sourceType": "BIOMETRIC_1N | BIOMETRIC_1_1 | SUPERVISED_CONTINGENCY",
-      "identification": { "score": 0.0, "threshold": 0.0, "modelVersion": "string", "liveness": "PASSED | NOT_EVALUATED" },
-      "authorizationSnapshot": { "scopeRevision": 3, "rosterRevision": 42, "credentialVersion": 7 },
-      "prevEventSha256": "hex | null"
-    }
-  ]
-}
+{ "events": [ { "payload": "<JSON canônico do evento, como TEXTO, exatamente como gravado>",
+                "payloadSha256": "hex minúsculo de sha256(UTF-8 do payload)" } ] }
 ```
 
-Integridade (implementado na Fase 1): o terminal envia o payload **canônico** (chaves ordenadas, sem espaços) exatamente como gravado, mais `payloadSha256 = sha256(payload)` fora dele. `prevEventSha256` fica dentro do payload, formando uma cadeia por dispositivo. O servidor deve verificar o hash sobre os bytes recebidos, sem re-serializar.
-
-Resposta `200` sempre por item:
+O servidor confere o hash sobre o **texto recebido** e só depois lê os campos. Payload (chaves ordenadas, sem espaços; `lib/features/punch/domain/punch_event.dart`):
 
 ```json
-{ "results": [ { "eventId": "uuid", "status": "ACCEPTED | DUPLICATE | CONFLICT | REJECTED", "code": "string?", "serverReceivedAt": "..." } ] }
+{ "authorizationSnapshot": { "credentialVersion": 2, "rosterRevision": 43, "scopeRevision": 1 },
+  "clock": { "bootCount": 17, "lastTrustedSyncAt": "... | null", "monotonicMs": 123456789,
+             "quality": "TRUSTED | DRIFT_SUSPECTED | UNCERTAIN" },
+  "companyId": "uuid", "contractVersion": 1, "deviceId": "uuid", "deviceSequence": 1234,
+  "employmentLinkId": "uuid", "establishmentId": "uuid", "eventId": "uuid v4",
+  "identification": { "liveness": "PASSED", "modelVersion": "sface-2021dec-fp32", "score": 0.71, "threshold": 0.5 },
+  "occurredAt": "2026-12-01T08:02:33.120-03:00", "personId": "uuid", "prevEventSha256": "hex | null",
+  "sourceType": "BIOMETRIC_1N", "tenantId": "uuid", "timeZoneName": "America/Sao_Paulo", "utcOffsetMinutes": -180 }
 ```
 
-| Resultado | Estado local |
+`timeZoneName` e `clock.monotonicMs` substituem `timeZone` e `clock.elapsedRealtimeMs` da proposta antiga. O tablet não envia entrada/saída: o servidor decide pela alternância do dia. Horário oficial = `occurredAt`. `prevEventSha256` fica dentro do payload (cadeia por dispositivo).
+
+Resposta `200`, um item por evento, na **mesma ordem**:
+
+```json
+{ "results": [ { "index": 0, "eventId": "uuid | null", "status": "ACCEPTED | DUPLICATE | CONFLICT | REJECTED",
+                 "code": "string | null", "serverReceivedAt": "...",
+                 "punch": { "id": "uuid", "kind": "entry | exit", "workDate": "2026-12-01" } } ] }
+```
+
+| Resultado | Estado local (`SendPendingEvents`) |
 |---|---|
-| `ACCEPTED`, `DUPLICATE` (mesmo eventId e mesmo hash) | `ACKED` |
-| `CONFLICT` (mesmo eventId, hash diferente) | `REJECTED_REVIEW` + incidente |
-| `REJECTED` (permanente: escopo, vínculo inválido…) | `REJECTED_REVIEW`, payload intocado |
-| Rede, timeout, `429`, `5xx` | volta a `PENDING`, backoff com jitter |
-| `401`/`403` | pausa envio, incidente, nada apagado |
-| `400` no lote inteiro | `REJECTED_REVIEW` para o lote + incidente (bug de contrato) |
+| `ACCEPTED`, `DUPLICATE` | `ACKED` (`serverStatus` guardado) |
+| `CONFLICT` (`event_conflict`, `sequence_conflict`) | `REJECTED_REVIEW` + incidente `EVENT_CONFLICT` |
+| `REJECTED` (`payload_hash_mismatch`, `scope_mismatch`, `liveness_required`, `employment_link_unknown`, `punch_too_soon`…) | `REJECTED_REVIEW`, payload intocado, incidente `EVENT_REJECTED` |
+| Rede, timeout, `429`, `5xx`, resposta fora do contrato (ordem, contagem ou `eventId` diferente) | volta a `PENDING`, backoff com jitter (`Retry-After` respeitado) |
+| `401`/`403` | volta a `PENDING`, envio pausado 5 min, incidente `EVENT_UPLOAD_UNAUTHORIZED`; suspenso/revogado muda a tela na hora |
+| `400` no lote inteiro | `REJECTED_REVIEW` para o lote + incidente `EVENT_BATCH_REJECTED` (bug de contrato) |
 
-O servidor confirma cada eventId só após commit. Evento de dispositivo cujo escopo foi revogado antes do envio segue para recuperação supervisionada no servidor, nunca é reatribuído pelo app.
+Nada é apagado: o livro é só de acréscimo (gatilhos SQLite) e `ACKED` é final.
 
 ## 5. Saúde
 

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/infrastructure/database/instance_lock.dart';
 import 'package:ponto_terminal/infrastructure/database/terminal_storage.dart';
@@ -96,7 +97,7 @@ void main() {
     expect(await Harness(r.database).provisioning.load(), isNotNull);
     db = r.database;
     final v = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(v.data.values.first, 1);
+    expect(v.data.values.first, 2);
     await db.close();
   });
 
@@ -113,5 +114,39 @@ void main() {
     final again = await InstanceLock.tryAcquire(lockFile);
     expect(again, isNotNull);
     await again!.release();
+  });
+
+  group('migração v1 → v2 (roster facial)', () {
+    /// Deixa o banco como um v1 real: sem as tabelas do roster e user_version 1.
+    /// [partial] simula migração interrompida (só uma tabela chegou a ser criada).
+    Future<void> downgradeToV1({bool partial = false}) async {
+      final db = await s.openOrFail();
+      final h = Harness(db);
+      await h.provisioning.save(syntheticProvisioning());
+      await h.registerPunch().execute(syntheticRequest());
+      for (final t in ['face_roster_state', 'face_roster_staging', if (!partial) 'face_roster']) {
+        await db.customStatement('DROP TABLE $t');
+      }
+      await db.customStatement('PRAGMA user_version = 1');
+      await db.close();
+    }
+
+    for (final partial in [false, true]) {
+      test(partial ? 'migração interrompida roda de novo sem erro' : 'cria as tabelas e preserva o livro', () async {
+        await downgradeToV1(partial: partial);
+        final db = await s.openOrFail();
+        final v = await db.customSelect('PRAGMA user_version').getSingle();
+        expect(v.data.values.first, 2);
+        for (final t in ['face_roster', 'face_roster_staging', 'face_roster_state']) {
+          final r = await db.customSelect("SELECT count(*) AS c FROM sqlite_master WHERE type = 'table' AND name = ?", variables: [Variable.withString(t)]).getSingle();
+          expect(r.read<int>('c'), 1, reason: t);
+        }
+        final h = Harness(db);
+        final ledger = await h.events.inspectLedger();
+        expect(ledger.eventCount, 1);
+        expect(ledger.isIntact, isTrue);
+        await db.close();
+      });
+    }
   });
 }
