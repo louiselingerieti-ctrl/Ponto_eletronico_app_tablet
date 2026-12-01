@@ -28,7 +28,7 @@ import '../infrastructure/database/terminal_storage.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
-const appVersion = '0.2.0+2';
+const appVersion = '0.2.1+3';
 
 /// Origem da API (sem `/v1`). Em desenvolvimento:
 /// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).

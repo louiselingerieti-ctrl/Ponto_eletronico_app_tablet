@@ -5,6 +5,7 @@ analyzer:
     - build/**
     - android/**
     - "**/*.g.dart"
+    - web/**
   language:
     strict-casts: true
     strict-raw-types: true

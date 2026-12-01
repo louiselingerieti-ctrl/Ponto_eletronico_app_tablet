@@ -10,8 +10,13 @@ import 'app/ui/terminal_app.dart';
 /// tela de manutenção; nada é apagado nem recriado em silêncio.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Terminal fixo: tablet deitado, sem barras do sistema sobre o conteúdo.
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+  // Tablet (menor lado ≥ 600): terminal fixo, deitado. Celular: orientação
+  // livre — travar deitado deixaria a tela sem altura.
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  final shortestSide = view.physicalSize.shortestSide / view.devicePixelRatio;
+  if (shortestSide >= 600) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+  }
   runApp(const TerminalApp(home: BootingHome()));
 
   final BootResult boot;
