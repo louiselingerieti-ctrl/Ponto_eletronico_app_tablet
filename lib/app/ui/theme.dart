@@ -83,6 +83,45 @@ abstract final class TerminalSize {
   static const minTouch = 48.0;
 }
 
+/// Tamanhos que dependem da tela. O desenho aprovado é o do tablet deitado; em
+/// celular (em pé ou deitado) a mesma tela encolhe e passa a rolar, sem mudar
+/// cores, textos nem a ordem das informações.
+@immutable
+class TerminalLayout {
+  const TerminalLayout._({required this.narrow, required this.short});
+
+  /// Largura de celular em pé (< 600).
+  final bool narrow;
+
+  /// Altura de celular deitado (< 520).
+  final bool short;
+
+  /// Qualquer celular.
+  bool get small => narrow || short;
+
+  static TerminalLayout of(BuildContext context) {
+    final s = MediaQuery.sizeOf(context);
+    return TerminalLayout._(narrow: s.width < 600, short: s.height < 520);
+  }
+
+  EdgeInsets get page => narrow
+      ? const EdgeInsets.fromLTRB(20, 20, 20, 24)
+      : short
+          ? const EdgeInsets.fromLTRB(28, 16, 28, 16)
+          : const EdgeInsets.fromLTRB(56, 40, 56, 32);
+
+  double get title => small ? 28 : 40;
+  double get lead => small ? 17 : 20;
+  double get body => small ? 16 : 19;
+  double get clock => narrow ? 88 : short ? 64 : 132;
+  double get date => small ? 18 : 26;
+  double get gap => small ? 16 : 28;
+  double get cardPadding => small ? 20 : 32;
+  double get codeSize => small ? 30 : 44;
+  double get codeSpacing => small ? 3 : 8;
+  double get button => small ? 56 : TerminalSize.button;
+}
+
 /// Durações (motion-ll): curtas, só opacidade/transform; movimento reduzido zera.
 abstract final class TerminalMotion {
   static const fast = Duration(milliseconds: 120);

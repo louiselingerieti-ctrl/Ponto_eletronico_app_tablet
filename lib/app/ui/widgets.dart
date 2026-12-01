@@ -35,6 +35,8 @@ class Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    final size = l.small ? 15.0 : 17.0;
     final (bg, fg, border) = switch (tone) {
       Tone.info => (c.paper, c.ink, c.line),
       Tone.warn => (c.orangeSoft, c.warn, Colors.transparent),
@@ -44,16 +46,16 @@ class Notice extends StatelessWidget {
     return Semantics(
       liveRegion: live,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        padding: l.small ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14) : const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(color: bg, border: Border.all(color: border), borderRadius: BorderRadius.circular(TerminalSize.radiusField)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: 24, color: fg)),
-          const SizedBox(width: 14),
+          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(icon, size: l.small ? 20 : 24, color: fg)),
+          SizedBox(width: l.small ? 10 : 14),
           Expanded(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '$title ', style: tText(17, weight: 700, color: fg, height: 1.45)),
-                TextSpan(text: text, style: tText(17, color: fg, height: 1.45)),
+                TextSpan(text: '$title ', style: tText(size, weight: 700, color: fg, height: 1.45)),
+                TextSpan(text: text, style: tText(size, color: fg, height: 1.45)),
               ]),
             ),
           ),
@@ -90,7 +92,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
       scale: _down ? .98 : 1,
       duration: TerminalMotion.of(context, const Duration(milliseconds: 80)),
       child: SizedBox(
-        height: TerminalSize.button,
+        height: TerminalLayout.of(context).button,
         width: double.infinity,
         child: FilledButton(
           onPressed: enabled ? widget.onPressed : null,
