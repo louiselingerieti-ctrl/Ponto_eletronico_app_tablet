@@ -22,6 +22,14 @@ Ensaio de ponta a ponta contra um backend **local** (pulado sem as variáveis):
 PONTO_E2E_API=http://127.0.0.1:3000 PONTO_E2E_EMAIL=admin@exemplo.local PONTO_E2E_PASSWORD=... flutter test test/e2e
 ```
 
+## Prévia das telas no navegador
+
+```bash
+flutter run -d chrome --target lib/preview/preview_main.dart --no-web-resources-cdn
+```
+
+Telas reais do app com dados fictícios, sem banco, Keystore nem API (não existem na web). Escolha a tela, o tamanho (celular em pé, celular deitado, tablet) e o tema; na ativação, o código `K7QM-3XPA` passa e qualquer outro dá "código inválido". A pasta `web/` existe só para essa prévia: o terminal continua sendo um app Android.
+
 ## Release (APK assinado)
 
 ```bash
