@@ -1,10 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../features/activation/adapters/outbound/android_keystore_device_key.dart';
+import '../features/activation/adapters/outbound/http_device_api.dart';
+import '../features/activation/adapters/outbound/secure_storage_profile_store.dart';
+import '../features/activation/application/ports/device_api.dart';
+import '../features/activation/application/ports/device_key.dart';
+import '../features/activation/application/ports/device_profile_store.dart';
+import '../features/activation/application/use_cases/terminal_session.dart';
 import '../features/device_health/adapters/outbound/android_clock_signal_source.dart';
 import '../features/device_health/adapters/outbound/drift_device_health_stores.dart';
+import '../features/device_health/application/ports/device_health_ports.dart';
 import '../features/device_health/application/use_cases/evaluated_clock_monitor.dart';
 import '../features/device_health/application/use_cases/terminal_startup.dart';
 import '../features/provisioning/adapters/outbound/drift_provisioning_store.dart';
@@ -17,14 +26,23 @@ import '../infrastructure/database/app_database.dart';
 import '../infrastructure/database/instance_lock.dart';
 import '../infrastructure/database/terminal_storage.dart';
 
+/// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
+/// (há teste que confere).
+const appVersion = '0.2.0+2';
+
+/// Origem da API (sem `/v1`). Em desenvolvimento:
+/// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).
+const apiBaseUrl = String.fromEnvironment('PONTO_API_BASE_URL', defaultValue: 'https://api-ponto.margemshop.com.br');
+
 /// Serviços prontos para a UI. Widgets só falam com estes casos de uso.
 class TerminalServices {
-  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup);
+  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session);
 
   final AppDatabase database;
   final InstanceLock lock;
   final RegisterPunch registerPunch;
   final TerminalStartup startup;
+  final TerminalSession session;
 
   Future<void> dispose() async {
     await database.close();
@@ -53,6 +71,9 @@ final class BootBlocked extends BootResult {
 Future<BootResult> bootTerminal({
   Directory? dataDirectory,
   DeviceCredentialStore? credentials,
+  DeviceApi? deviceApi,
+  DeviceKey? deviceKey,
+  DeviceProfileStore? profiles,
 }) async {
   // Application Support: fora de Documents/compartilhamento; backup desligado no manifest.
   final dir = dataDirectory ?? await getApplicationSupportDirectory();
@@ -73,15 +94,17 @@ Future<BootResult> bootTerminal({
       final provisioning = DriftProvisioningStore(database);
       final incidents = DriftIncidentLog(database);
       var clockFallbackReported = false;
+      // A mesma fonte serve a marcação e a referência de hora do servidor.
+      final ClockSignalSource clockSignals = Platform.isAndroid
+          ? AndroidClockSignalSource(onFallback: (code) {
+              // Um incidente por execução basta; sem isso cada marcação gravaria um.
+              if (clockFallbackReported) return;
+              clockFallbackReported = true;
+              incidents.record(code, at: DateTime.now()).ignore();
+            })
+          : DartClockSignalSource();
       final clock = EvaluatedClockMonitor(
-        signals: Platform.isAndroid
-            ? AndroidClockSignalSource(onFallback: (code) {
-                // Um incidente por execução basta; sem isso cada marcação gravaria um.
-                if (clockFallbackReported) return;
-                clockFallbackReported = true;
-                incidents.record(code, at: DateTime.now()).ignore();
-              })
-            : DartClockSignalSource(),
+        signals: clockSignals,
         references: DriftClockReferenceStore(database),
       );
       final startup = TerminalStartup(
@@ -90,6 +113,24 @@ Future<BootResult> bootTerminal({
         provisioning: provisioning,
         incidents: incidents,
         now: DateTime.now,
+      );
+      final platform = Platform.isAndroid ? await _androidPlatform() : (model: null, sdkInt: null);
+      final session = TerminalSession(
+        api: deviceApi ?? HttpDeviceApi(apiBaseUrl),
+        key: deviceKey ?? AndroidKeystoreDeviceKey(),
+        provisioning: provisioning,
+        profiles: profiles ?? SecureStorageProfileStore(),
+        queue: queue,
+        clock: clock,
+        clockSignals: clockSignals,
+        clockReferences: DriftClockReferenceStore(database),
+        incidents: incidents,
+        newJti: const Uuid().v4,
+        now: DateTime.now,
+        appVersion: appVersion,
+        os: Platform.isAndroid ? 'android' : Platform.operatingSystem,
+        model: platform.model,
+        sdkInt: platform.sdkInt,
       );
       final services = TerminalServices._(
         database,
@@ -103,7 +144,18 @@ Future<BootResult> bootTerminal({
           now: DateTime.now,
         ),
         startup,
+        session,
       );
       return Booted(services, await startup.run());
+  }
+}
+
+Future<({String? model, int? sdkInt})> _androidPlatform() async {
+  try {
+    final r = await const MethodChannel('br.com.ponto.terminal/device_key').invokeMapMethod<String, Object?>('platform');
+    final model = r?['model'], sdk = r?['sdkInt'];
+    return (model: model is String && model.isNotEmpty ? (model.length > 120 ? model.substring(0, 120) : model) : null, sdkInt: sdk is int ? sdk : null);
+  } catch (_) {
+    return (model: null, sdkInt: null); // informação de apoio: sem ela a ativação segue
   }
 }
