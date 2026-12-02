@@ -126,9 +126,13 @@ class _PunchScreenState extends State<PunchScreen> {
   @override
   Widget build(BuildContext context) {
     final l = TerminalLayout.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: l.page,
+    final s = widget.state;
+    final lastContact = s.profile.lastContactAt?.toLocal();
+    final connection = s.online
+        ? const StatusBadge(tone: BadgeTone.success, label: 'Conectado', onDark: true)
+        : StatusBadge(tone: BadgeTone.warn, label: lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}', onDark: true);
+    return TerminalPage(
+        trailing: [connection],
         child: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 840;
           final left = _left(context);
@@ -148,7 +152,6 @@ class _PunchScreenState extends State<PunchScreen> {
             ]),
           );
         }),
-      ),
     );
   }
 
@@ -230,20 +233,6 @@ class _PunchScreenState extends State<PunchScreen> {
     final s = widget.state;
     final p = s.profile;
     final offline = !s.online;
-    final lastContact = p.lastContactAt?.toLocal();
-
-    final pill = Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: offline ? c.orangeSoft : c.successBg, borderRadius: BorderRadius.circular(999)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(color: offline ? c.warn : c.success, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          Flexible(child: Text(offline ? (lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}') : 'Conectado', style: tText(15, weight: 600, color: offline ? c.warn : c.success))),
-        ]),
-      ),
-    );
 
     final result = _result;
     final Widget message = result == null
@@ -254,7 +243,7 @@ class _PunchScreenState extends State<PunchScreen> {
               width: double.infinity,
               padding: EdgeInsets.all(l.small ? 16 : 22),
               decoration: BoxDecoration(
-                color: switch (result) { PunchRegistered() => c.successBg, AlreadyRegistered() => c.paper, _ => c.errorSoft },
+                color: switch (result) { PunchRegistered() => c.successBg, AlreadyRegistered() => c.paperMuted, _ => c.errorSoft },
                 border: Border.all(color: result is AlreadyRegistered ? c.line : Colors.transparent),
                 borderRadius: BorderRadius.circular(TerminalSize.radiusSurface),
               ),
@@ -268,15 +257,11 @@ class _PunchScreenState extends State<PunchScreen> {
           );
 
     final children = <Widget>[
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Brand(), const Spacer()]),
-      const SizedBox(height: 12),
-      Align(alignment: Alignment.centerLeft, child: pill),
-      SizedBox(height: l.small ? 12 : 20),
-      Text(hourMinute(_now), style: tText(l.small ? 64 : 88, weight: 700, color: c.ink, height: 1, spacing: -2, features: const [FontFeature.tabularFigures()])),
-      const SizedBox(height: 6),
-      Text(longDate(_now), style: tText(l.small ? 17 : 20, color: c.sub)),
+      SectionLabel([p.name, if (p.establishmentName.isNotEmpty) p.establishmentName].join(' · ')),
+      SizedBox(height: l.small ? 10 : 14),
+      Text(hourMinute(_now), style: tText(l.small ? 64 : 88, weight: 800, color: c.ink, height: 1, spacing: -2, features: const [FontFeature.tabularFigures()])),
       const SizedBox(height: 8),
-      Text([p.name, if (p.establishmentName.isNotEmpty) p.establishmentName].join(' · '), style: tText(l.small ? 15 : 17, weight: 600, color: c.ink)),
+      Text(longDate(_now), style: tText(l.small ? 17 : 20, weight: 500, color: c.sub)),
       SizedBox(height: l.small ? 16 : 24),
       message,
       if (offline) ...[
@@ -284,14 +269,34 @@ class _PunchScreenState extends State<PunchScreen> {
         Notice(tone: Tone.warn, icon: Lucide.wifiOff, title: 'Sem internet.', text: 'Os pontos ficam guardados no tablet e são enviados quando a conexão voltar.'),
       ],
     ];
+    Widget fact(String label, String value) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SectionLabel(label),
+            const SizedBox(height: 4),
+            Text(value, style: tText(l.small ? 15 : 16, weight: 600, color: c.ink)),
+          ]),
+        );
     final footer = <Widget>[
-      Text('Pontos guardados no tablet: ${s.pendingCount} · Relógio: ${_clockLabel[s.clockQuality] ?? s.clockQuality}', style: tText(14, color: c.sub)),
+      Divider(height: 1, thickness: 1, color: c.line),
+      SizedBox(height: l.small ? 12 : 16),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        fact('Pontos no tablet', '${s.pendingCount}'),
+        const SizedBox(width: 16),
+        fact('Relógio', _clockLabel[s.clockQuality] ?? s.clockQuality),
+      ]),
     ];
-    if (!scroll) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, SizedBox(height: l.gap), ...footer]);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children))),
-      const SizedBox(height: 12),
-      ...footer,
-    ]);
+    final body = scroll
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children))),
+            const SizedBox(height: 16),
+            ...footer,
+          ])
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, SizedBox(height: l.gap), ...footer]);
+    // Cartão como os do portal: superfície branca, borda fina.
+    return Container(
+      padding: EdgeInsets.all(l.small ? 20 : 28),
+      decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
+      child: body,
+    );
   }
 }

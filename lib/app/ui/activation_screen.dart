@@ -110,6 +110,8 @@ class _ActivationScreenState extends State<ActivationScreen> {
     );
 
     final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      const SectionLabel('Primeiro uso'),
+      SizedBox(height: l.small ? 6 : 10),
       Text('Ativar este tablet', style: tText(l.title, weight: 700, color: c.ink, height: 1.15)),
       SizedBox(height: l.small ? 8 : 12),
       Text('Este tablet ainda não está ligado a nenhum estabelecimento.', style: tText(l.lead, color: c.sub, height: 1.5)),
@@ -239,21 +241,13 @@ class _ActivatingView extends StatelessWidget {
   }
 }
 
-/// Margens e marca comuns às telas de ativação.
+/// Faixa do topo e margens comuns às telas de ativação.
 class _Frame extends StatelessWidget {
   const _Frame({required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final l = TerminalLayout.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: l.page,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Brand(), SizedBox(height: l.small ? 12 : 16), Expanded(child: child)]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TerminalPage(trailing: const [StatusBadge(tone: BadgeTone.neutral, label: 'Não ativado', onDark: true)], child: child);
 }
 
 /// Centraliza quando cabe; rola quando não cabe (celular deitado).
