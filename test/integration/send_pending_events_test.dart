@@ -1,9 +1,12 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_api.dart';
+import 'package:ponto_terminal/features/punch/application/use_cases/register_punch.dart';
 import 'package:ponto_terminal/features/punch/domain/punch_event.dart';
+import 'package:ponto_terminal/features/sync/adapters/outbound/drift_photo_queue.dart';
 import 'package:ponto_terminal/features/sync/application/ports/events_api.dart';
 import 'package:ponto_terminal/features/sync/application/ports/sync_queue.dart';
 import 'package:ponto_terminal/features/sync/application/use_cases/send_pending_events.dart';
@@ -24,6 +27,17 @@ class FakeEventsApi implements EventsApi {
     if (fail != null) throw fail!;
     return respond!(events);
   }
+
+  final photos = <String>[];
+  PhotoUploadResult photoResult = PhotoUploadResult.ok;
+  Object? photoFail;
+
+  @override
+  Future<PhotoUploadResult> putEventPhoto(String accessToken, String eventId, Uint8List jpeg) async {
+    photos.add(eventId);
+    if (photoFail != null) throw photoFail!;
+    return photoResult;
+  }
 }
 
 List<EventResult> allAs(List<OutboundEvent> b, EventResultStatus s, {String? code}) => [for (final (i, e) in b.indexed) EventResult(index: i, eventId: e.eventId, status: s, code: code)];
@@ -41,7 +55,7 @@ void main() {
     h = Harness(db);
     await h.provisioning.save(syntheticProvisioning());
     api = FakeEventsApi();
-    send = SendPendingEvents(api: api, auth: FakeAuth(), queue: h.queue, incidents: h.incidents, now: () => h.now, random: Random(1));
+    send = SendPendingEvents(api: api, auth: FakeAuth(), queue: h.queue, photos: DriftPhotoQueue(db), incidents: h.incidents, now: () => h.now, random: Random(1));
   });
   tearDown(() async {
     await db.close();
@@ -154,5 +168,88 @@ void main() {
     final r = await send.run();
     expect(r.sent, 0);
     expect(api.batches, isEmpty);
+  });
+
+  group('fotos do ponto por código', () {
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 9, 8, 7, 6]);
+    Future<String> codePunch() async {
+      final r = syntheticRequest(person: 7);
+      final out = await h.registerPunch().execute(PunchRequest(candidate: r.candidate, sourceType: r.sourceType, identification: r.identification, photoJpeg: jpeg));
+      return (out as PunchRecordedLocally).committed.eventId;
+    }
+
+    Future<int> pendingPhotos() async => (await db.select(db.pendingPhotosTable).get()).length;
+    Future<List<String>> incidents() async => [for (final i in await db.select(db.incidentsTable).get()) i.code];
+
+    test('evento aceito → foto enviada e apagada', () async {
+      final id = await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      await send.run();
+      expect(api.photos, [id]);
+      expect(await pendingPhotos(), 0);
+    });
+
+    test('evento ainda pendente → foto não vai antes do evento', () async {
+      await codePunch();
+      api.fail = const DeviceApiFailure(DeviceApiFailureKind.network, code: 'timeout');
+      await send.run();
+      expect(api.photos, isEmpty);
+      expect(await pendingPhotos(), 1);
+    });
+
+    test('evento recusado → foto apagada sem envio', () async {
+      await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.rejected, code: 'code_unknown');
+      await send.run();
+      expect(api.photos, isEmpty);
+      expect(await pendingPhotos(), 0);
+    });
+
+    test('falha de rede → foto fica e tenta no próximo ciclo', () async {
+      final id = await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      api.photoFail = const DeviceApiFailure(DeviceApiFailureKind.network, code: 'socket');
+      await send.run();
+      expect(await pendingPhotos(), 1);
+      api.photoFail = null;
+      await send.run();
+      expect(api.photos, [id, id]);
+      expect(await pendingPhotos(), 0);
+    });
+
+    test('404 → fica e tenta depois', () async {
+      await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      api.photoResult = PhotoUploadResult.notFound;
+      await send.run();
+      expect(await pendingPhotos(), 1);
+      api.photoResult = PhotoUploadResult.ok;
+      await send.run();
+      expect(await pendingPhotos(), 0);
+    });
+
+    test('recusada pelo servidor (422/409) → apagada com incidente PHOTO_REJECTED, sem os bytes', () async {
+      await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      api.photoResult = PhotoUploadResult.rejected;
+      await send.run();
+      expect(await pendingPhotos(), 0);
+      expect(await incidents(), contains('PHOTO_REJECTED'));
+      final details = [for (final i in await db.select(db.incidentsTable).get()) i.detail ?? ''].join();
+      expect(details, isNot(contains('9, 8, 7')));
+    });
+
+    test('reiniciar (store novo) → foto pendente continua', () async {
+      final id = await codePunch();
+      await db.close();
+      db = await s.openOrFail();
+      h = Harness(db);
+      expect(await pendingPhotos(), 1);
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      final again = SendPendingEvents(api: api, auth: FakeAuth(), queue: h.queue, photos: DriftPhotoQueue(db), incidents: h.incidents, now: () => h.now, random: Random(1));
+      await again.run();
+      expect(api.photos, [id]);
+      expect(await pendingPhotos(), 0);
+    });
   });
 }

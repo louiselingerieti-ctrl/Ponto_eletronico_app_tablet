@@ -29,21 +29,66 @@ class RosterEntry {
   final int revision;
 }
 
+/// Código de 6 dígitos de quem não tem rosto ativo neste estabelecimento. O
+/// tablet guarda só `salt` e `sha256(salt + código)`; o código em si nunca.
+class CodeEntry {
+  const CodeEntry({
+    required this.codeId,
+    required this.version,
+    required this.personId,
+    required this.employmentLinkId,
+    required this.companyId,
+    required this.displayName,
+    required this.salt,
+    required this.codeSha256,
+    required this.revision,
+  });
+
+  final String codeId;
+  final int version;
+  final String personId;
+  final String employmentLinkId;
+  final String companyId;
+  final String displayName;
+
+  /// 32 hex.
+  final String salt;
+
+  /// 64 hex. Nunca vai para log, incidente ou `toString`.
+  final String codeSha256;
+  final int revision;
+
+  @override
+  String toString() => 'CodeEntry(codeId: $codeId, version: $version)';
+}
+
 /// Mudança já validada, pronta para o staging.
 sealed class RosterChange {
-  const RosterChange(this.revision, this.credentialId, this.version);
+  const RosterChange(this.revision, this.version);
   final int revision;
-  final String credentialId;
   final int version;
 }
 
 final class UpsertCredential extends RosterChange {
-  UpsertCredential(this.entry) : super(entry.revision, entry.credentialId, entry.version);
+  UpsertCredential(this.entry) : super(entry.revision, entry.version);
   final RosterEntry entry;
+  String get credentialId => entry.credentialId;
 }
 
 final class RevokeCredential extends RosterChange {
-  const RevokeCredential({required int revision, required String credentialId, required int version}) : super(revision, credentialId, version);
+  const RevokeCredential({required int revision, required this.credentialId, required int version}) : super(revision, version);
+  final String credentialId;
+}
+
+final class UpsertCode extends RosterChange {
+  UpsertCode(this.entry) : super(entry.revision, entry.version);
+  final CodeEntry entry;
+  String get codeId => entry.codeId;
+}
+
+final class RevokeCode extends RosterChange {
+  const RevokeCode({required int revision, required this.codeId, required int version}) : super(revision, version);
+  final String codeId;
 }
 
 enum RosterMode {

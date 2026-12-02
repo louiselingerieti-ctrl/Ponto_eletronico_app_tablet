@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../device_health/application/ports/device_health_ports.dart';
 import '../../../provisioning/application/ports/provisioning_store.dart';
 import '../../../provisioning/domain/device_provisioning.dart';
@@ -13,8 +15,11 @@ class IdentifiedCandidate {
     required this.employmentLinkId,
     required this.credentialVersion,
     required this.rosterRevision,
+    this.codeId,
   });
 
+  /// Ponto por código: o snapshot vai com codeId/codeVersion (= [credentialVersion]).
+  final String? codeId;
   final String tenantId;
   final String companyId;
   final String personId;
@@ -28,11 +33,15 @@ class PunchRequest {
     required this.candidate,
     required this.sourceType,
     required this.identification,
+    this.photoJpeg,
   });
 
   final IdentifiedCandidate candidate;
   final PunchSourceType sourceType;
-  final IdentificationEvidence identification;
+  final PunchIdentification identification;
+
+  /// Foto do ponto por código: gravada na MESMA transação do evento, para envio depois.
+  final Uint8List? photoJpeg;
 }
 
 sealed class RegisterPunchOutcome {
@@ -46,7 +55,7 @@ final class PunchRecordedLocally extends RegisterPunchOutcome {
   final CommittedPunch committed;
 }
 
-enum PunchRefusal { notProvisioned, deviceNotActive, outOfScope }
+enum PunchRefusal { notProvisioned, deviceNotActive, outOfScope, invalidEvidence }
 
 /// Recusa por regra: nada foi gravado e a pessoa deve usar a contingência.
 final class PunchRefused extends RegisterPunchOutcome {
@@ -111,16 +120,18 @@ class RegisterPunch {
       clock: await _clock.read(),
       sourceType: request.sourceType,
       identification: request.identification,
-      authorization: AuthorizationSnapshot(
-        scopeRevision: device.scopeRevision,
-        rosterRevision: c.rosterRevision,
-        credentialVersion: c.credentialVersion,
-      ),
+      authorization: c.codeId != null
+          ? CodeAuthorization(codeId: c.codeId!, codeVersion: c.credentialVersion, rosterRevision: c.rosterRevision, scopeRevision: device.scopeRevision)
+          : AuthorizationSnapshot(
+              scopeRevision: device.scopeRevision,
+              rosterRevision: c.rosterRevision,
+              credentialVersion: c.credentialVersion,
+            ),
     );
 
     try {
       final committed =
-          await _events.appendWithPendingSync(draft, recordedAt: _now());
+          await _events.appendWithPendingSync(draft, recordedAt: _now(), photoJpeg: request.photoJpeg);
       return PunchRecordedLocally(committed);
     } on EventStoreFailure catch (f) {
       await _safeIncident('PUNCH_NOT_SAVED', detail: f.code.name);

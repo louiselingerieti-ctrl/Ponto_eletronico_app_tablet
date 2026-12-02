@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/activation/application/terminal_state.dart';
 import '../../features/face/application/use_cases/recognize_and_punch.dart';
+import 'code_flow.dart';
 import 'face_camera.dart';
 import 'face_flow.dart';
 import 'status_screen.dart';
@@ -35,6 +36,7 @@ class PunchScreen extends StatefulWidget {
     this.now = DateTime.now,
     this.resultHold = const Duration(seconds: 4),
     this.initialResult,
+    this.code,
   });
 
   final Ready state;
@@ -51,6 +53,9 @@ class PunchScreen extends StatefulWidget {
   /// Resultado já na tela ao abrir (prévia e capturas de tela).
   final RecognitionOutcome? initialResult;
 
+  /// Ponto por código + foto (quem não tem rosto aqui). Null = sem o botão.
+  final CodeActions? code;
+
   @override
   State<PunchScreen> createState() => _PunchScreenState();
 }
@@ -62,6 +67,7 @@ class _PunchScreenState extends State<PunchScreen> {
   String _message = 'Olhe para o tablet';
   late RecognitionOutcome? _result = widget.initialResult;
   var _busy = false;
+  var _coding = false;
 
   @override
   void initState() {
@@ -91,8 +97,32 @@ class _PunchScreenState extends State<PunchScreen> {
     });
   }
 
+  void _startCode() {
+    _hold?.cancel();
+    setState(() {
+      _coding = true;
+      _result = null;
+      _busy = false;
+      _live = newLivenessCheck();
+    });
+  }
+
+  void _codeDone(RecognitionOutcome? out) {
+    if (!mounted) return;
+    setState(() {
+      _coding = false;
+      _live = newLivenessCheck();
+      _message = 'Olhe para o tablet';
+      if (out != null) {
+        _result = out;
+        _busy = true;
+      }
+    });
+    if (out != null) _holdThenReset(widget.resultHold);
+  }
+
   Future<void> _onFrame(AnalyzedFrame af) async {
-    if (!_canScan || _busy) return;
+    if (!_canScan || _busy || _coding) return;
     final st = _live.onFrame(af.faces, af.atMs);
     if (st is Passed) {
       _busy = true;
@@ -177,6 +207,8 @@ class _PunchScreenState extends State<PunchScreen> {
             ),
           ),
         );
+    final code = widget.code;
+    if (_coding && code != null) return CodeFlow(actions: code, camera: widget.camera, onDone: _codeDone);
     switch (widget.engine) {
       case FaceEngineStatus.loading:
         return card(Lucide.loaderCircle, 'Preparando o reconhecimento…', 'Isso leva alguns segundos depois de ligar o tablet.');
@@ -269,6 +301,22 @@ class _PunchScreenState extends State<PunchScreen> {
         Notice(tone: Tone.warn, icon: Lucide.wifiOff, title: 'Sem internet.', text: 'Os pontos ficam guardados no tablet e são enviados quando a conexão voltar.'),
       ],
     ];
+    // Sempre à vista (fora da rolagem): quem não tem rosto aqui bate pelo código.
+    final codeButton = widget.code == null
+        ? null
+        : SizedBox(
+          height: l.button,
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: _coding || widget.engine != FaceEngineStatus.ready ? null : _startCode,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: c.ink,
+              side: BorderSide(color: c.line),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
+            ),
+            child: Text('Bater com código', style: tText(20, weight: 700)),
+          ),
+        );
     Widget fact(String label, String value) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SectionLabel(label),
@@ -288,10 +336,11 @@ class _PunchScreenState extends State<PunchScreen> {
     final body = scroll
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children))),
+            if (codeButton != null) ...[const SizedBox(height: 16), codeButton],
             const SizedBox(height: 16),
             ...footer,
           ])
-        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, SizedBox(height: l.gap), ...footer]);
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, if (codeButton != null) ...[const SizedBox(height: 16), codeButton], SizedBox(height: l.gap), ...footer]);
     // Cartão como os do portal: superfície branca, borda fina.
     return Container(
       padding: EdgeInsets.all(l.small ? 20 : 28),

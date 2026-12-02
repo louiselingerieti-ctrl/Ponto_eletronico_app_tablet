@@ -173,6 +173,63 @@ class FaceRosterStateTable extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Códigos ATIVOS de quem não tem rosto aqui (schema v3). Só salt e hash.
+@DataClassName('CodeRosterRow')
+class CodeRosterTable extends Table {
+  @override
+  String get tableName => 'code_roster';
+
+  TextColumn get codeId => text()();
+  IntColumn get version => integer()();
+  TextColumn get personId => text()();
+  TextColumn get employmentLinkId => text()();
+  TextColumn get companyId => text()();
+  TextColumn get displayName => text()();
+  TextColumn get salt => text()();
+  TextColumn get codeSha256 => text()();
+  IntColumn get revision => integer()();
+
+  @override
+  Set<Column> get primaryKey => {codeId};
+}
+
+/// Códigos ainda em download (mesma troca atômica do roster de rostos).
+@DataClassName('CodeRosterStagingRow')
+class CodeRosterStagingTable extends Table {
+  @override
+  String get tableName => 'code_roster_staging';
+
+  IntColumn get seq => integer().autoIncrement()();
+
+  /// UPSERT ou REVOKE.
+  TextColumn get op => text()();
+  IntColumn get revision => integer()();
+  TextColumn get codeId => text()();
+  IntColumn get version => integer()();
+  TextColumn get personId => text().nullable()();
+  TextColumn get employmentLinkId => text().nullable()();
+  TextColumn get companyId => text().nullable()();
+  TextColumn get displayName => text().nullable()();
+  TextColumn get salt => text().nullable()();
+  TextColumn get codeSha256 => text().nullable()();
+}
+
+/// Foto do ponto por código esperando envio (schema v3). Gravada na mesma
+/// transação do evento; apagada quando o servidor recebe ou recusa.
+@DataClassName('PendingPhotoRow')
+class PendingPhotosTable extends Table {
+  @override
+  String get tableName => 'pending_photos';
+
+  TextColumn get eventId => text().references(PunchEventsTable, #eventId)();
+  BlobColumn get jpeg => blob()();
+  TextColumn get sha256 => text()();
+  IntColumn get createdAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {eventId};
+}
+
 /// Gatilhos criados junto com o schema. São a última barreira: mesmo um bug no
 /// app não consegue editar ou apagar uma marcação ou sua pendência.
 const List<String> ledgerGuards = [
@@ -202,13 +259,17 @@ const List<String> ledgerGuards = [
   FaceRosterTable,
   FaceRosterStagingTable,
   FaceRosterStateTable,
+  CodeRosterTable,
+  CodeRosterStagingTable,
+  PendingPhotosTable,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   /// v1: livro de pontos, fila, escopo, relógio (T1). v2: roster facial.
+  /// v3: códigos e fotos pendentes do ponto por código.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -229,6 +290,15 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(faceRosterTable);
             await m.createTable(faceRosterStagingTable);
             await m.createTable(faceRosterStateTable);
+          }
+          if (from < 3) {
+            await m.createTable(codeRosterTable);
+            await m.createTable(codeRosterStagingTable);
+            await m.createTable(pendingPhotosTable);
+            // A 0.4 sincronizou só rostos: os códigos já criados no servidor têm
+            // revisão menor que a aplicada aqui e nunca viriam num DELTA. Zerar
+            // força um SNAPSHOT na próxima sincronização; os rostos ficam até lá.
+            await customStatement('UPDATE face_roster_state SET applied_revision = 0, reported_revision = 0');
           }
         },
         beforeOpen: (details) async {

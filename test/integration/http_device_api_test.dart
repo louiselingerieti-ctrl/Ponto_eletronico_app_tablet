@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/features/activation/adapters/outbound/http_device_api.dart';
@@ -201,7 +202,11 @@ void main() {
       expect(page.items.last, isA<RosterRevokeDto>().having((u) => u.credentialId, 'credentialId', 'c0'));
       expect(page.nextCursor, isNull);
       await api.rosterApplied('tok', 43);
-      expect(queries.take(3), [<String, String>{}, {'sinceRevision': '40'}, {'sinceRevision': '0', 'rosterRevision': '43', 'limit': '100'}]);
+      expect(queries.take(3), [
+        {'features': 'codes'},
+        {'sinceRevision': '40', 'features': 'codes'},
+        {'sinceRevision': '0', 'rosterRevision': '43', 'limit': '100', 'features': 'codes'},
+      ]);
       expect(received.last.body, {'rosterRevision': 43});
       // 204 sem corpo também é sucesso (qualquer 2xx).
       respond = (req) async {
@@ -209,6 +214,58 @@ void main() {
         await req.response.close();
       };
       await api.rosterApplied('tok', 44);
+    });
+
+    test('roster: UPSERT_CODE e REVOKE_CODE viram DTOs de código', () async {
+      respond = json(200, {
+        'items': [
+          {'op': 'UPSERT_CODE', 'revision': 41, 'codeId': 'k1', 'version': 2, 'personId': 'p', 'employmentLinkId': 'l', 'companyId': 'co', 'displayName': 'Maria S.', 'salt': '0123456789abcdef0123456789abcdef', 'codeSha256': 'a' * 64},
+          {'op': 'REVOKE_CODE', 'revision': 42, 'codeId': 'k0', 'version': 1},
+        ],
+        'page': {'nextCursor': null},
+      });
+      final page = await api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43);
+      expect(page.items.first, isA<RosterUpsertCodeDto>().having((u) => u.codeId, 'codeId', 'k1').having((u) => u.salt, 'salt', '0123456789abcdef0123456789abcdef').having((u) => u.codeSha256, 'codeSha256', 'a' * 64));
+      expect(page.items.last, isA<RosterRevokeCodeDto>().having((u) => u.codeId, 'codeId', 'k0').having((u) => u.version, 'version', 1));
+    });
+
+    test('roster: parse de op desconhecido continua erro de contrato', () async {
+      respond = json(200, {
+        'items': [{'op': 'UPSERT_PIN', 'revision': 41}],
+        'page': {'nextCursor': null},
+      });
+      await expectLater(api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43), throwsA(isA<DeviceApiFailure>().having((f) => f.code, 'code', 'invalid_response:op')));
+    });
+
+    test('roster: UPSERT_CODE com hash malformado é erro de contrato', () async {
+      respond = json(200, {
+        'items': [
+          {'op': 'UPSERT_CODE', 'revision': 41, 'codeId': 'k1', 'version': 2, 'personId': 'p', 'employmentLinkId': 'l', 'companyId': 'co', 'displayName': 'Maria S.', 'salt': 'xyz', 'codeSha256': 'abc'},
+        ],
+        'page': {'nextCursor': null},
+      });
+      await expectLater(api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43), throwsA(isA<DeviceApiFailure>()));
+    });
+
+    test('foto: PUT /v1/device-events/<id>/photo com dataBase64; 200 ok, 404 notFound, 422/409 rejected', () async {
+      final paths = <String>[];
+      var status = 200;
+      respond = (req) async {
+        paths.add('${req.method} ${req.uri.path}');
+        await json(status, status == 200 ? {'status': 'stored'} : error(status == 404 ? 'event_not_found' : 'photo_hash_mismatch'))(req);
+      };
+      final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 1]);
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.ok);
+      expect(received.last.body, {'dataBase64': base64Encode(jpeg)});
+      expect(paths.last, 'PUT /v1/device-events/e1/photo');
+      status = 404;
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.notFound);
+      status = 422;
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.rejected);
+      status = 409;
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.rejected);
+      status = 503;
+      await expectLater(api.putEventPhoto('tok', 'e1', jpeg), throwsA(isA<DeviceApiFailure>()));
     });
   });
 }

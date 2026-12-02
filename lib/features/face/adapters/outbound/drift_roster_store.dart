@@ -39,11 +39,57 @@ class DriftRosterStore implements RosterStore {
   }
 
   @override
-  Future<void> clearStaging() => _db.delete(_db.faceRosterStagingTable).go();
+  Future<List<CodeEntry>> codes() async {
+    final rows = await (_db.select(_db.codeRosterTable)..orderBy([(t) => OrderingTerm.asc(t.codeId)])).get();
+    return [
+      for (final r in rows)
+        CodeEntry(
+          codeId: r.codeId,
+          version: r.version,
+          personId: r.personId,
+          employmentLinkId: r.employmentLinkId,
+          companyId: r.companyId,
+          displayName: r.displayName,
+          salt: r.salt,
+          codeSha256: r.codeSha256,
+          revision: r.revision,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> clearStaging() => _db.transaction(() async {
+        await _db.delete(_db.faceRosterStagingTable).go();
+        await _db.delete(_db.codeRosterStagingTable).go();
+      });
 
   @override
   Future<void> stage(List<RosterChange> changes) => _db.batch((b) {
         for (final c in changes) {
+          switch (c) {
+            case UpsertCode(:final entry):
+              b.insert(
+                _db.codeRosterStagingTable,
+                CodeRosterStagingTableCompanion.insert(
+                  op: _upsert,
+                  revision: c.revision,
+                  codeId: entry.codeId,
+                  version: c.version,
+                  personId: Value(entry.personId),
+                  employmentLinkId: Value(entry.employmentLinkId),
+                  companyId: Value(entry.companyId),
+                  displayName: Value(entry.displayName),
+                  salt: Value(entry.salt),
+                  codeSha256: Value(entry.codeSha256),
+                ),
+              );
+              continue;
+            case RevokeCode():
+              b.insert(_db.codeRosterStagingTable, CodeRosterStagingTableCompanion.insert(op: _revoke, revision: c.revision, codeId: c.codeId, version: c.version));
+              continue;
+            case UpsertCredential() || RevokeCredential():
+              break;
+          }
           b.insert(
             _db.faceRosterStagingTable,
             switch (c) {
@@ -60,6 +106,7 @@ class DriftRosterStore implements RosterStore {
                   modelVersion: Value(entry.modelVersion),
                 ),
               RevokeCredential() => FaceRosterStagingTableCompanion.insert(op: _revoke, revision: c.revision, credentialId: c.credentialId, version: c.version),
+              UpsertCode() || RevokeCode() => throw StateError('unreachable'),
             },
           );
         }
@@ -69,13 +116,18 @@ class DriftRosterStore implements RosterStore {
   Future<int> stagedCount() async {
     final c = _db.faceRosterStagingTable.seq.count();
     final r = await (_db.selectOnly(_db.faceRosterStagingTable)..addColumns([c])).getSingle();
-    return r.read(c) ?? 0;
+    final k = _db.codeRosterStagingTable.seq.count();
+    final rk = await (_db.selectOnly(_db.codeRosterStagingTable)..addColumns([k])).getSingle();
+    return (r.read(c) ?? 0) + (rk.read(k) ?? 0);
   }
 
   @override
   Future<void> commitStaging({required RosterMode mode, required int expectedApplied, required int rosterRevision, required int scopeRevision}) => _db.transaction(() async {
         if ((await state()).appliedRevision != expectedApplied) throw const RosterConflict();
-        if (mode == RosterMode.snapshot) await _db.delete(_db.faceRosterTable).go();
+        if (mode == RosterMode.snapshot) {
+          await _db.delete(_db.faceRosterTable).go();
+          await _db.delete(_db.codeRosterTable).go();
+        }
         final staged = await (_db.select(_db.faceRosterStagingTable)..orderBy([(t) => OrderingTerm.asc(t.revision), (t) => OrderingTerm.asc(t.seq)])).get();
         for (final s in staged) {
           if (s.op == _revoke) {
@@ -97,7 +149,9 @@ class DriftRosterStore implements RosterStore {
                 revision: s.revision,
               ));
         }
+        await _applyStagedCodes();
         await _db.delete(_db.faceRosterStagingTable).go();
+        await _db.delete(_db.codeRosterStagingTable).go();
         final prev = await state();
         await _db.into(_db.faceRosterStateTable).insertOnConflictUpdate(FaceRosterStateTableCompanion.insert(
               id: const Value(1),
@@ -108,10 +162,39 @@ class DriftRosterStore implements RosterStore {
             ));
       });
 
+  /// Mesma regra dos rostos: REVOKE apaga a versão informada e as anteriores;
+  /// UPSERT nunca volta para uma versão mais velha.
+  Future<void> _applyStagedCodes() async {
+    final staged = await (_db.select(_db.codeRosterStagingTable)..orderBy([(t) => OrderingTerm.asc(t.revision), (t) => OrderingTerm.asc(t.seq)])).get();
+    for (final s in staged) {
+      if (s.op == _revoke) {
+        await (_db.delete(_db.codeRosterTable)..where((t) => t.codeId.equals(s.codeId) & t.version.isSmallerOrEqualValue(s.version))).go();
+        continue;
+      }
+      final current = await (_db.select(_db.codeRosterTable)..where((t) => t.codeId.equals(s.codeId))).getSingleOrNull();
+      if (current != null && current.version > s.version) continue;
+      // Um vínculo tem um código ativo: a versão nova de outro codeId substitui a antiga.
+      await (_db.delete(_db.codeRosterTable)..where((t) => t.employmentLinkId.equals(s.employmentLinkId!) & t.codeId.equals(s.codeId).not())).go();
+      await _db.into(_db.codeRosterTable).insertOnConflictUpdate(CodeRosterTableCompanion.insert(
+            codeId: s.codeId,
+            version: s.version,
+            personId: s.personId!,
+            employmentLinkId: s.employmentLinkId!,
+            companyId: s.companyId!,
+            displayName: s.displayName!,
+            salt: s.salt!,
+            codeSha256: s.codeSha256!,
+            revision: s.revision,
+          ));
+    }
+  }
+
   @override
   Future<void> discard() => _db.transaction(() async {
         await _db.delete(_db.faceRosterTable).go();
         await _db.delete(_db.faceRosterStagingTable).go();
+        await _db.delete(_db.codeRosterTable).go();
+        await _db.delete(_db.codeRosterStagingTable).go();
         await _db.into(_db.faceRosterStateTable).insertOnConflictUpdate(FaceRosterStateTableCompanion.insert(
               id: const Value(1),
               appliedRevision: 0,

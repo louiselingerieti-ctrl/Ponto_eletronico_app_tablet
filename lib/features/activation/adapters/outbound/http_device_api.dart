@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../../application/ports/device_api.dart';
 import '../../../face/application/ports/face_api.dart';
@@ -100,7 +101,7 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
   // ------------------------------------------------------- facial (contrato facial v1)
   @override
   Future<RosterManifest> rosterManifest(String accessToken, {required int sinceRevision}) async {
-    final j = await _call('GET', '/v1/device/roster/manifest', bearer: accessToken, query: {if (sinceRevision > 0) 'sinceRevision': '$sinceRevision'});
+    final j = await _call('GET', '/v1/device/roster/manifest', bearer: accessToken, query: {if (sinceRevision > 0) 'sinceRevision': '$sinceRevision', 'features': _features});
     final model = j['model'];
     if (model is! Map<String, dynamic>) throw _contract('model');
     return RosterManifest(
@@ -119,6 +120,7 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
     final j = await _call('GET', '/v1/device/roster/items', bearer: accessToken, query: {
       'sinceRevision': '$sinceRevision',
       'rosterRevision': '$rosterRevision',
+      'features': _features,
       'cursor': ?cursor,
       'limit': '$limit',
     });
@@ -144,6 +146,18 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
           template: _s(raw, 'template'),
         ),
       'REVOKE' => RosterRevokeDto(revision: _i(raw, 'revision'), credentialId: _s(raw, 'credentialId'), version: _i(raw, 'version')),
+      'UPSERT_CODE' => RosterUpsertCodeDto(
+          revision: _i(raw, 'revision'),
+          codeId: _s(raw, 'codeId'),
+          version: _i(raw, 'version'),
+          personId: _s(raw, 'personId'),
+          employmentLinkId: _s(raw, 'employmentLinkId'),
+          companyId: _s(raw, 'companyId'),
+          displayName: _s(raw, 'displayName'),
+          salt: _hex(raw, 'salt', 32),
+          codeSha256: _hex(raw, 'codeSha256', 64),
+        ),
+      'REVOKE_CODE' => RosterRevokeCodeDto(revision: _i(raw, 'revision'), codeId: _s(raw, 'codeId'), version: _i(raw, 'version')),
       _ => throw _contract('op'),
     };
   }
@@ -154,6 +168,20 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
   }
 
   // ------------------------------------------------------------------ eventos
+  @override
+  Future<PhotoUploadResult> putEventPhoto(String accessToken, String eventId, Uint8List jpeg) async {
+    try {
+      await _call('PUT', '/v1/device-events/${Uri.encodeComponent(eventId)}/photo', bearer: accessToken, body: {'dataBase64': base64Encode(jpeg)});
+      return PhotoUploadResult.ok;
+    } on DeviceApiFailure catch (f) {
+      return switch (f.status) {
+        404 => PhotoUploadResult.notFound,
+        409 || 413 || 415 || 422 => PhotoUploadResult.rejected,
+        _ => throw f,
+      };
+    }
+  }
+
   @override
   Future<List<EventResult>> sendEvents(String accessToken, List<OutboundEvent> events) async {
     final j = await _call('POST', '/v1/device-events/batch', bearer: accessToken, body: eventBatchBody(events));
@@ -240,6 +268,14 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
       'device_assertion_replayed' => DeviceApiFailureKind.assertionReplayed,
       _ => DeviceApiFailureKind.unexpected,
     };
+  }
+
+  /// O que este app entende no roster (o servidor só manda códigos a quem pede).
+  static const _features = 'codes';
+
+  static String _hex(Map<String, dynamic> j, String k, int len) {
+    final v = _s(j, k);
+    return RegExp('^[0-9a-f]{$len}\$').hasMatch(v) ? v : throw _contract(k);
   }
 
   static DeviceApiFailure _contract(String field) => DeviceApiFailure(DeviceApiFailureKind.unexpected, code: 'invalid_response:$field');

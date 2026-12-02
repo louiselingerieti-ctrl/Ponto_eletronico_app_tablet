@@ -10,6 +10,13 @@ import android.os.SystemClock
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageFormat
+import android.graphics.Matrix
+import android.graphics.Rect
+import android.graphics.YuvImage
+import java.io.ByteArrayOutputStream
 import java.nio.FloatBuffer
 import java.util.concurrent.Executors
 import kotlin.math.sqrt
@@ -76,6 +83,7 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     "loadDetector" -> loadDetector(call.argument<String>("asset") ?: error("asset ausente"))
                     "detect" -> detect(call)
                     "embed" -> embed(call)
+                    "jpegFromFrame" -> jpegFromFrame(call)
                     "close" -> { closeAll(); null }
                     else -> { main.post { result.notImplemented() }; return@execute }
                 }
@@ -137,6 +145,43 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         detector = s
         detectorInput = s.inputNames.first()
         return mapOf("input" to detectorInput, "outputs" to s.outputNames.toList())
+    }
+
+    // ------------------------------------------------------------------ foto do ponto por código
+    /**
+     * JPEG do quadro em pé, lado maior ≤ maxSide. Baixa a qualidade de 10 em 10
+     * (até 40) até caber em maxBytes; se ainda não couber, erro. Nada é gravado
+     * aqui: os bytes voltam para o Dart, que guarda a foto no banco cifrado.
+     */
+    private fun jpegFromFrame(call: MethodCall): ByteArray {
+        val f = frameOf(call)
+        val maxSide = call.argument<Int>("maxSide") ?: 640
+        val quality = (call.argument<Int>("quality") ?: 70).coerceIn(40, 95)
+        val maxBytes = call.argument<Int>("maxBytes") ?: 200_000
+        require(maxSide in 64..4096) { "maxSide inválido" }
+
+        val raw = ByteArrayOutputStream()
+        YuvImage(f.nv21, ImageFormat.NV21, f.w, f.h, null).compressToJpeg(Rect(0, 0, f.w, f.h), 95, raw)
+        val decoded = BitmapFactory.decodeByteArray(raw.toByteArray(), 0, raw.size()) ?: error("quadro ilegível")
+        val scale = minOf(1.0f, maxSide.toFloat() / maxOf(f.uw, f.uh))
+        val m = Matrix().apply {
+            postRotate(f.rotation.toFloat())
+            postScale(scale, scale)
+        }
+        val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
+        if (upright !== decoded) decoded.recycle()
+        try {
+            var q = quality
+            while (true) {
+                val out = ByteArrayOutputStream()
+                upright.compress(Bitmap.CompressFormat.JPEG, q, out)
+                if (out.size() <= maxBytes) return out.toByteArray()
+                if (q <= 40) error("jpeg_too_large")
+                q = maxOf(40, q - 10)
+            }
+        } finally {
+            upright.recycle()
+        }
     }
 
     private class Frame(val nv21: ByteArray, val w: Int, val h: Int, val rotation: Int) {

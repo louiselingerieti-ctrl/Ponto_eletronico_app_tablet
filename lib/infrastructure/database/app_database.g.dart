@@ -4585,6 +4585,1561 @@ class FaceRosterStateTableCompanion
   }
 }
 
+class $CodeRosterTableTable extends CodeRosterTable
+    with TableInfo<$CodeRosterTableTable, CodeRosterRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CodeRosterTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _codeIdMeta = const VerificationMeta('codeId');
+  @override
+  late final GeneratedColumn<String> codeId = GeneratedColumn<String>(
+    'code_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _employmentLinkIdMeta = const VerificationMeta(
+    'employmentLinkId',
+  );
+  @override
+  late final GeneratedColumn<String> employmentLinkId = GeneratedColumn<String>(
+    'employment_link_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _companyIdMeta = const VerificationMeta(
+    'companyId',
+  );
+  @override
+  late final GeneratedColumn<String> companyId = GeneratedColumn<String>(
+    'company_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _saltMeta = const VerificationMeta('salt');
+  @override
+  late final GeneratedColumn<String> salt = GeneratedColumn<String>(
+    'salt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeSha256Meta = const VerificationMeta(
+    'codeSha256',
+  );
+  @override
+  late final GeneratedColumn<String> codeSha256 = GeneratedColumn<String>(
+    'code_sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    codeId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    salt,
+    codeSha256,
+    revision,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'code_roster';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CodeRosterRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('code_id')) {
+      context.handle(
+        _codeIdMeta,
+        codeId.isAcceptableOrUnknown(data['code_id']!, _codeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personIdMeta);
+    }
+    if (data.containsKey('employment_link_id')) {
+      context.handle(
+        _employmentLinkIdMeta,
+        employmentLinkId.isAcceptableOrUnknown(
+          data['employment_link_id']!,
+          _employmentLinkIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_employmentLinkIdMeta);
+    }
+    if (data.containsKey('company_id')) {
+      context.handle(
+        _companyIdMeta,
+        companyId.isAcceptableOrUnknown(data['company_id']!, _companyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_companyIdMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('salt')) {
+      context.handle(
+        _saltMeta,
+        salt.isAcceptableOrUnknown(data['salt']!, _saltMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_saltMeta);
+    }
+    if (data.containsKey('code_sha256')) {
+      context.handle(
+        _codeSha256Meta,
+        codeSha256.isAcceptableOrUnknown(data['code_sha256']!, _codeSha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeSha256Meta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {codeId};
+  @override
+  CodeRosterRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CodeRosterRow(
+      codeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code_id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      employmentLinkId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employment_link_id'],
+      )!,
+      companyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}company_id'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      salt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}salt'],
+      )!,
+      codeSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code_sha256'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+    );
+  }
+
+  @override
+  $CodeRosterTableTable createAlias(String alias) {
+    return $CodeRosterTableTable(attachedDatabase, alias);
+  }
+}
+
+class CodeRosterRow extends DataClass implements Insertable<CodeRosterRow> {
+  final String codeId;
+  final int version;
+  final String personId;
+  final String employmentLinkId;
+  final String companyId;
+  final String displayName;
+  final String salt;
+  final String codeSha256;
+  final int revision;
+  const CodeRosterRow({
+    required this.codeId,
+    required this.version,
+    required this.personId,
+    required this.employmentLinkId,
+    required this.companyId,
+    required this.displayName,
+    required this.salt,
+    required this.codeSha256,
+    required this.revision,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['code_id'] = Variable<String>(codeId);
+    map['version'] = Variable<int>(version);
+    map['person_id'] = Variable<String>(personId);
+    map['employment_link_id'] = Variable<String>(employmentLinkId);
+    map['company_id'] = Variable<String>(companyId);
+    map['display_name'] = Variable<String>(displayName);
+    map['salt'] = Variable<String>(salt);
+    map['code_sha256'] = Variable<String>(codeSha256);
+    map['revision'] = Variable<int>(revision);
+    return map;
+  }
+
+  CodeRosterTableCompanion toCompanion(bool nullToAbsent) {
+    return CodeRosterTableCompanion(
+      codeId: Value(codeId),
+      version: Value(version),
+      personId: Value(personId),
+      employmentLinkId: Value(employmentLinkId),
+      companyId: Value(companyId),
+      displayName: Value(displayName),
+      salt: Value(salt),
+      codeSha256: Value(codeSha256),
+      revision: Value(revision),
+    );
+  }
+
+  factory CodeRosterRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CodeRosterRow(
+      codeId: serializer.fromJson<String>(json['codeId']),
+      version: serializer.fromJson<int>(json['version']),
+      personId: serializer.fromJson<String>(json['personId']),
+      employmentLinkId: serializer.fromJson<String>(json['employmentLinkId']),
+      companyId: serializer.fromJson<String>(json['companyId']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      salt: serializer.fromJson<String>(json['salt']),
+      codeSha256: serializer.fromJson<String>(json['codeSha256']),
+      revision: serializer.fromJson<int>(json['revision']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'codeId': serializer.toJson<String>(codeId),
+      'version': serializer.toJson<int>(version),
+      'personId': serializer.toJson<String>(personId),
+      'employmentLinkId': serializer.toJson<String>(employmentLinkId),
+      'companyId': serializer.toJson<String>(companyId),
+      'displayName': serializer.toJson<String>(displayName),
+      'salt': serializer.toJson<String>(salt),
+      'codeSha256': serializer.toJson<String>(codeSha256),
+      'revision': serializer.toJson<int>(revision),
+    };
+  }
+
+  CodeRosterRow copyWith({
+    String? codeId,
+    int? version,
+    String? personId,
+    String? employmentLinkId,
+    String? companyId,
+    String? displayName,
+    String? salt,
+    String? codeSha256,
+    int? revision,
+  }) => CodeRosterRow(
+    codeId: codeId ?? this.codeId,
+    version: version ?? this.version,
+    personId: personId ?? this.personId,
+    employmentLinkId: employmentLinkId ?? this.employmentLinkId,
+    companyId: companyId ?? this.companyId,
+    displayName: displayName ?? this.displayName,
+    salt: salt ?? this.salt,
+    codeSha256: codeSha256 ?? this.codeSha256,
+    revision: revision ?? this.revision,
+  );
+  CodeRosterRow copyWithCompanion(CodeRosterTableCompanion data) {
+    return CodeRosterRow(
+      codeId: data.codeId.present ? data.codeId.value : this.codeId,
+      version: data.version.present ? data.version.value : this.version,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      employmentLinkId: data.employmentLinkId.present
+          ? data.employmentLinkId.value
+          : this.employmentLinkId,
+      companyId: data.companyId.present ? data.companyId.value : this.companyId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      salt: data.salt.present ? data.salt.value : this.salt,
+      codeSha256: data.codeSha256.present
+          ? data.codeSha256.value
+          : this.codeSha256,
+      revision: data.revision.present ? data.revision.value : this.revision,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CodeRosterRow(')
+          ..write('codeId: $codeId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('salt: $salt, ')
+          ..write('codeSha256: $codeSha256, ')
+          ..write('revision: $revision')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    codeId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    salt,
+    codeSha256,
+    revision,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CodeRosterRow &&
+          other.codeId == this.codeId &&
+          other.version == this.version &&
+          other.personId == this.personId &&
+          other.employmentLinkId == this.employmentLinkId &&
+          other.companyId == this.companyId &&
+          other.displayName == this.displayName &&
+          other.salt == this.salt &&
+          other.codeSha256 == this.codeSha256 &&
+          other.revision == this.revision);
+}
+
+class CodeRosterTableCompanion extends UpdateCompanion<CodeRosterRow> {
+  final Value<String> codeId;
+  final Value<int> version;
+  final Value<String> personId;
+  final Value<String> employmentLinkId;
+  final Value<String> companyId;
+  final Value<String> displayName;
+  final Value<String> salt;
+  final Value<String> codeSha256;
+  final Value<int> revision;
+  final Value<int> rowid;
+  const CodeRosterTableCompanion({
+    this.codeId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.employmentLinkId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.salt = const Value.absent(),
+    this.codeSha256 = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CodeRosterTableCompanion.insert({
+    required String codeId,
+    required int version,
+    required String personId,
+    required String employmentLinkId,
+    required String companyId,
+    required String displayName,
+    required String salt,
+    required String codeSha256,
+    required int revision,
+    this.rowid = const Value.absent(),
+  }) : codeId = Value(codeId),
+       version = Value(version),
+       personId = Value(personId),
+       employmentLinkId = Value(employmentLinkId),
+       companyId = Value(companyId),
+       displayName = Value(displayName),
+       salt = Value(salt),
+       codeSha256 = Value(codeSha256),
+       revision = Value(revision);
+  static Insertable<CodeRosterRow> custom({
+    Expression<String>? codeId,
+    Expression<int>? version,
+    Expression<String>? personId,
+    Expression<String>? employmentLinkId,
+    Expression<String>? companyId,
+    Expression<String>? displayName,
+    Expression<String>? salt,
+    Expression<String>? codeSha256,
+    Expression<int>? revision,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (codeId != null) 'code_id': codeId,
+      if (version != null) 'version': version,
+      if (personId != null) 'person_id': personId,
+      if (employmentLinkId != null) 'employment_link_id': employmentLinkId,
+      if (companyId != null) 'company_id': companyId,
+      if (displayName != null) 'display_name': displayName,
+      if (salt != null) 'salt': salt,
+      if (codeSha256 != null) 'code_sha256': codeSha256,
+      if (revision != null) 'revision': revision,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CodeRosterTableCompanion copyWith({
+    Value<String>? codeId,
+    Value<int>? version,
+    Value<String>? personId,
+    Value<String>? employmentLinkId,
+    Value<String>? companyId,
+    Value<String>? displayName,
+    Value<String>? salt,
+    Value<String>? codeSha256,
+    Value<int>? revision,
+    Value<int>? rowid,
+  }) {
+    return CodeRosterTableCompanion(
+      codeId: codeId ?? this.codeId,
+      version: version ?? this.version,
+      personId: personId ?? this.personId,
+      employmentLinkId: employmentLinkId ?? this.employmentLinkId,
+      companyId: companyId ?? this.companyId,
+      displayName: displayName ?? this.displayName,
+      salt: salt ?? this.salt,
+      codeSha256: codeSha256 ?? this.codeSha256,
+      revision: revision ?? this.revision,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (codeId.present) {
+      map['code_id'] = Variable<String>(codeId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (employmentLinkId.present) {
+      map['employment_link_id'] = Variable<String>(employmentLinkId.value);
+    }
+    if (companyId.present) {
+      map['company_id'] = Variable<String>(companyId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (salt.present) {
+      map['salt'] = Variable<String>(salt.value);
+    }
+    if (codeSha256.present) {
+      map['code_sha256'] = Variable<String>(codeSha256.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CodeRosterTableCompanion(')
+          ..write('codeId: $codeId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('salt: $salt, ')
+          ..write('codeSha256: $codeSha256, ')
+          ..write('revision: $revision, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CodeRosterStagingTableTable extends CodeRosterStagingTable
+    with TableInfo<$CodeRosterStagingTableTable, CodeRosterStagingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CodeRosterStagingTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _opMeta = const VerificationMeta('op');
+  @override
+  late final GeneratedColumn<String> op = GeneratedColumn<String>(
+    'op',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeIdMeta = const VerificationMeta('codeId');
+  @override
+  late final GeneratedColumn<String> codeId = GeneratedColumn<String>(
+    'code_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _employmentLinkIdMeta = const VerificationMeta(
+    'employmentLinkId',
+  );
+  @override
+  late final GeneratedColumn<String> employmentLinkId = GeneratedColumn<String>(
+    'employment_link_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _companyIdMeta = const VerificationMeta(
+    'companyId',
+  );
+  @override
+  late final GeneratedColumn<String> companyId = GeneratedColumn<String>(
+    'company_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saltMeta = const VerificationMeta('salt');
+  @override
+  late final GeneratedColumn<String> salt = GeneratedColumn<String>(
+    'salt',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _codeSha256Meta = const VerificationMeta(
+    'codeSha256',
+  );
+  @override
+  late final GeneratedColumn<String> codeSha256 = GeneratedColumn<String>(
+    'code_sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    seq,
+    op,
+    revision,
+    codeId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    salt,
+    codeSha256,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'code_roster_staging';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CodeRosterStagingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('op')) {
+      context.handle(_opMeta, op.isAcceptableOrUnknown(data['op']!, _opMeta));
+    } else if (isInserting) {
+      context.missing(_opMeta);
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_revisionMeta);
+    }
+    if (data.containsKey('code_id')) {
+      context.handle(
+        _codeIdMeta,
+        codeId.isAcceptableOrUnknown(data['code_id']!, _codeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
+    if (data.containsKey('employment_link_id')) {
+      context.handle(
+        _employmentLinkIdMeta,
+        employmentLinkId.isAcceptableOrUnknown(
+          data['employment_link_id']!,
+          _employmentLinkIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('company_id')) {
+      context.handle(
+        _companyIdMeta,
+        companyId.isAcceptableOrUnknown(data['company_id']!, _companyIdMeta),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('salt')) {
+      context.handle(
+        _saltMeta,
+        salt.isAcceptableOrUnknown(data['salt']!, _saltMeta),
+      );
+    }
+    if (data.containsKey('code_sha256')) {
+      context.handle(
+        _codeSha256Meta,
+        codeSha256.isAcceptableOrUnknown(data['code_sha256']!, _codeSha256Meta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  CodeRosterStagingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CodeRosterStagingRow(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      op: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}op'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      codeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code_id'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      ),
+      employmentLinkId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employment_link_id'],
+      ),
+      companyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}company_id'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      salt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}salt'],
+      ),
+      codeSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code_sha256'],
+      ),
+    );
+  }
+
+  @override
+  $CodeRosterStagingTableTable createAlias(String alias) {
+    return $CodeRosterStagingTableTable(attachedDatabase, alias);
+  }
+}
+
+class CodeRosterStagingRow extends DataClass
+    implements Insertable<CodeRosterStagingRow> {
+  final int seq;
+
+  /// UPSERT ou REVOKE.
+  final String op;
+  final int revision;
+  final String codeId;
+  final int version;
+  final String? personId;
+  final String? employmentLinkId;
+  final String? companyId;
+  final String? displayName;
+  final String? salt;
+  final String? codeSha256;
+  const CodeRosterStagingRow({
+    required this.seq,
+    required this.op,
+    required this.revision,
+    required this.codeId,
+    required this.version,
+    this.personId,
+    this.employmentLinkId,
+    this.companyId,
+    this.displayName,
+    this.salt,
+    this.codeSha256,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['op'] = Variable<String>(op);
+    map['revision'] = Variable<int>(revision);
+    map['code_id'] = Variable<String>(codeId);
+    map['version'] = Variable<int>(version);
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<String>(personId);
+    }
+    if (!nullToAbsent || employmentLinkId != null) {
+      map['employment_link_id'] = Variable<String>(employmentLinkId);
+    }
+    if (!nullToAbsent || companyId != null) {
+      map['company_id'] = Variable<String>(companyId);
+    }
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    if (!nullToAbsent || salt != null) {
+      map['salt'] = Variable<String>(salt);
+    }
+    if (!nullToAbsent || codeSha256 != null) {
+      map['code_sha256'] = Variable<String>(codeSha256);
+    }
+    return map;
+  }
+
+  CodeRosterStagingTableCompanion toCompanion(bool nullToAbsent) {
+    return CodeRosterStagingTableCompanion(
+      seq: Value(seq),
+      op: Value(op),
+      revision: Value(revision),
+      codeId: Value(codeId),
+      version: Value(version),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
+      employmentLinkId: employmentLinkId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(employmentLinkId),
+      companyId: companyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(companyId),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      salt: salt == null && nullToAbsent ? const Value.absent() : Value(salt),
+      codeSha256: codeSha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(codeSha256),
+    );
+  }
+
+  factory CodeRosterStagingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CodeRosterStagingRow(
+      seq: serializer.fromJson<int>(json['seq']),
+      op: serializer.fromJson<String>(json['op']),
+      revision: serializer.fromJson<int>(json['revision']),
+      codeId: serializer.fromJson<String>(json['codeId']),
+      version: serializer.fromJson<int>(json['version']),
+      personId: serializer.fromJson<String?>(json['personId']),
+      employmentLinkId: serializer.fromJson<String?>(json['employmentLinkId']),
+      companyId: serializer.fromJson<String?>(json['companyId']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      salt: serializer.fromJson<String?>(json['salt']),
+      codeSha256: serializer.fromJson<String?>(json['codeSha256']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'op': serializer.toJson<String>(op),
+      'revision': serializer.toJson<int>(revision),
+      'codeId': serializer.toJson<String>(codeId),
+      'version': serializer.toJson<int>(version),
+      'personId': serializer.toJson<String?>(personId),
+      'employmentLinkId': serializer.toJson<String?>(employmentLinkId),
+      'companyId': serializer.toJson<String?>(companyId),
+      'displayName': serializer.toJson<String?>(displayName),
+      'salt': serializer.toJson<String?>(salt),
+      'codeSha256': serializer.toJson<String?>(codeSha256),
+    };
+  }
+
+  CodeRosterStagingRow copyWith({
+    int? seq,
+    String? op,
+    int? revision,
+    String? codeId,
+    int? version,
+    Value<String?> personId = const Value.absent(),
+    Value<String?> employmentLinkId = const Value.absent(),
+    Value<String?> companyId = const Value.absent(),
+    Value<String?> displayName = const Value.absent(),
+    Value<String?> salt = const Value.absent(),
+    Value<String?> codeSha256 = const Value.absent(),
+  }) => CodeRosterStagingRow(
+    seq: seq ?? this.seq,
+    op: op ?? this.op,
+    revision: revision ?? this.revision,
+    codeId: codeId ?? this.codeId,
+    version: version ?? this.version,
+    personId: personId.present ? personId.value : this.personId,
+    employmentLinkId: employmentLinkId.present
+        ? employmentLinkId.value
+        : this.employmentLinkId,
+    companyId: companyId.present ? companyId.value : this.companyId,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    salt: salt.present ? salt.value : this.salt,
+    codeSha256: codeSha256.present ? codeSha256.value : this.codeSha256,
+  );
+  CodeRosterStagingRow copyWithCompanion(CodeRosterStagingTableCompanion data) {
+    return CodeRosterStagingRow(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      op: data.op.present ? data.op.value : this.op,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      codeId: data.codeId.present ? data.codeId.value : this.codeId,
+      version: data.version.present ? data.version.value : this.version,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      employmentLinkId: data.employmentLinkId.present
+          ? data.employmentLinkId.value
+          : this.employmentLinkId,
+      companyId: data.companyId.present ? data.companyId.value : this.companyId,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      salt: data.salt.present ? data.salt.value : this.salt,
+      codeSha256: data.codeSha256.present
+          ? data.codeSha256.value
+          : this.codeSha256,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CodeRosterStagingRow(')
+          ..write('seq: $seq, ')
+          ..write('op: $op, ')
+          ..write('revision: $revision, ')
+          ..write('codeId: $codeId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('salt: $salt, ')
+          ..write('codeSha256: $codeSha256')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    seq,
+    op,
+    revision,
+    codeId,
+    version,
+    personId,
+    employmentLinkId,
+    companyId,
+    displayName,
+    salt,
+    codeSha256,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CodeRosterStagingRow &&
+          other.seq == this.seq &&
+          other.op == this.op &&
+          other.revision == this.revision &&
+          other.codeId == this.codeId &&
+          other.version == this.version &&
+          other.personId == this.personId &&
+          other.employmentLinkId == this.employmentLinkId &&
+          other.companyId == this.companyId &&
+          other.displayName == this.displayName &&
+          other.salt == this.salt &&
+          other.codeSha256 == this.codeSha256);
+}
+
+class CodeRosterStagingTableCompanion
+    extends UpdateCompanion<CodeRosterStagingRow> {
+  final Value<int> seq;
+  final Value<String> op;
+  final Value<int> revision;
+  final Value<String> codeId;
+  final Value<int> version;
+  final Value<String?> personId;
+  final Value<String?> employmentLinkId;
+  final Value<String?> companyId;
+  final Value<String?> displayName;
+  final Value<String?> salt;
+  final Value<String?> codeSha256;
+  const CodeRosterStagingTableCompanion({
+    this.seq = const Value.absent(),
+    this.op = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.codeId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.employmentLinkId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.salt = const Value.absent(),
+    this.codeSha256 = const Value.absent(),
+  });
+  CodeRosterStagingTableCompanion.insert({
+    this.seq = const Value.absent(),
+    required String op,
+    required int revision,
+    required String codeId,
+    required int version,
+    this.personId = const Value.absent(),
+    this.employmentLinkId = const Value.absent(),
+    this.companyId = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.salt = const Value.absent(),
+    this.codeSha256 = const Value.absent(),
+  }) : op = Value(op),
+       revision = Value(revision),
+       codeId = Value(codeId),
+       version = Value(version);
+  static Insertable<CodeRosterStagingRow> custom({
+    Expression<int>? seq,
+    Expression<String>? op,
+    Expression<int>? revision,
+    Expression<String>? codeId,
+    Expression<int>? version,
+    Expression<String>? personId,
+    Expression<String>? employmentLinkId,
+    Expression<String>? companyId,
+    Expression<String>? displayName,
+    Expression<String>? salt,
+    Expression<String>? codeSha256,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (op != null) 'op': op,
+      if (revision != null) 'revision': revision,
+      if (codeId != null) 'code_id': codeId,
+      if (version != null) 'version': version,
+      if (personId != null) 'person_id': personId,
+      if (employmentLinkId != null) 'employment_link_id': employmentLinkId,
+      if (companyId != null) 'company_id': companyId,
+      if (displayName != null) 'display_name': displayName,
+      if (salt != null) 'salt': salt,
+      if (codeSha256 != null) 'code_sha256': codeSha256,
+    });
+  }
+
+  CodeRosterStagingTableCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? op,
+    Value<int>? revision,
+    Value<String>? codeId,
+    Value<int>? version,
+    Value<String?>? personId,
+    Value<String?>? employmentLinkId,
+    Value<String?>? companyId,
+    Value<String?>? displayName,
+    Value<String?>? salt,
+    Value<String?>? codeSha256,
+  }) {
+    return CodeRosterStagingTableCompanion(
+      seq: seq ?? this.seq,
+      op: op ?? this.op,
+      revision: revision ?? this.revision,
+      codeId: codeId ?? this.codeId,
+      version: version ?? this.version,
+      personId: personId ?? this.personId,
+      employmentLinkId: employmentLinkId ?? this.employmentLinkId,
+      companyId: companyId ?? this.companyId,
+      displayName: displayName ?? this.displayName,
+      salt: salt ?? this.salt,
+      codeSha256: codeSha256 ?? this.codeSha256,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (op.present) {
+      map['op'] = Variable<String>(op.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (codeId.present) {
+      map['code_id'] = Variable<String>(codeId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (employmentLinkId.present) {
+      map['employment_link_id'] = Variable<String>(employmentLinkId.value);
+    }
+    if (companyId.present) {
+      map['company_id'] = Variable<String>(companyId.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (salt.present) {
+      map['salt'] = Variable<String>(salt.value);
+    }
+    if (codeSha256.present) {
+      map['code_sha256'] = Variable<String>(codeSha256.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CodeRosterStagingTableCompanion(')
+          ..write('seq: $seq, ')
+          ..write('op: $op, ')
+          ..write('revision: $revision, ')
+          ..write('codeId: $codeId, ')
+          ..write('version: $version, ')
+          ..write('personId: $personId, ')
+          ..write('employmentLinkId: $employmentLinkId, ')
+          ..write('companyId: $companyId, ')
+          ..write('displayName: $displayName, ')
+          ..write('salt: $salt, ')
+          ..write('codeSha256: $codeSha256')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PendingPhotosTableTable extends PendingPhotosTable
+    with TableInfo<$PendingPhotosTableTable, PendingPhotoRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PendingPhotosTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES punch_events (event_id)',
+    ),
+  );
+  static const VerificationMeta _jpegMeta = const VerificationMeta('jpeg');
+  @override
+  late final GeneratedColumn<Uint8List> jpeg = GeneratedColumn<Uint8List>(
+    'jpeg',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [eventId, jpeg, sha256, createdAtMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_photos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingPhotoRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('jpeg')) {
+      context.handle(
+        _jpegMeta,
+        jpeg.isAcceptableOrUnknown(data['jpeg']!, _jpegMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jpegMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {eventId};
+  @override
+  PendingPhotoRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingPhotoRow(
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      )!,
+      jpeg: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}jpeg'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $PendingPhotosTableTable createAlias(String alias) {
+    return $PendingPhotosTableTable(attachedDatabase, alias);
+  }
+}
+
+class PendingPhotoRow extends DataClass implements Insertable<PendingPhotoRow> {
+  final String eventId;
+  final Uint8List jpeg;
+  final String sha256;
+  final int createdAtMs;
+  const PendingPhotoRow({
+    required this.eventId,
+    required this.jpeg,
+    required this.sha256,
+    required this.createdAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['event_id'] = Variable<String>(eventId);
+    map['jpeg'] = Variable<Uint8List>(jpeg);
+    map['sha256'] = Variable<String>(sha256);
+    map['created_at_ms'] = Variable<int>(createdAtMs);
+    return map;
+  }
+
+  PendingPhotosTableCompanion toCompanion(bool nullToAbsent) {
+    return PendingPhotosTableCompanion(
+      eventId: Value(eventId),
+      jpeg: Value(jpeg),
+      sha256: Value(sha256),
+      createdAtMs: Value(createdAtMs),
+    );
+  }
+
+  factory PendingPhotoRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingPhotoRow(
+      eventId: serializer.fromJson<String>(json['eventId']),
+      jpeg: serializer.fromJson<Uint8List>(json['jpeg']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'eventId': serializer.toJson<String>(eventId),
+      'jpeg': serializer.toJson<Uint8List>(jpeg),
+      'sha256': serializer.toJson<String>(sha256),
+      'createdAtMs': serializer.toJson<int>(createdAtMs),
+    };
+  }
+
+  PendingPhotoRow copyWith({
+    String? eventId,
+    Uint8List? jpeg,
+    String? sha256,
+    int? createdAtMs,
+  }) => PendingPhotoRow(
+    eventId: eventId ?? this.eventId,
+    jpeg: jpeg ?? this.jpeg,
+    sha256: sha256 ?? this.sha256,
+    createdAtMs: createdAtMs ?? this.createdAtMs,
+  );
+  PendingPhotoRow copyWithCompanion(PendingPhotosTableCompanion data) {
+    return PendingPhotoRow(
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      jpeg: data.jpeg.present ? data.jpeg.value : this.jpeg,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingPhotoRow(')
+          ..write('eventId: $eventId, ')
+          ..write('jpeg: $jpeg, ')
+          ..write('sha256: $sha256, ')
+          ..write('createdAtMs: $createdAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(eventId, $driftBlobEquality.hash(jpeg), sha256, createdAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingPhotoRow &&
+          other.eventId == this.eventId &&
+          $driftBlobEquality.equals(other.jpeg, this.jpeg) &&
+          other.sha256 == this.sha256 &&
+          other.createdAtMs == this.createdAtMs);
+}
+
+class PendingPhotosTableCompanion extends UpdateCompanion<PendingPhotoRow> {
+  final Value<String> eventId;
+  final Value<Uint8List> jpeg;
+  final Value<String> sha256;
+  final Value<int> createdAtMs;
+  final Value<int> rowid;
+  const PendingPhotosTableCompanion({
+    this.eventId = const Value.absent(),
+    this.jpeg = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingPhotosTableCompanion.insert({
+    required String eventId,
+    required Uint8List jpeg,
+    required String sha256,
+    required int createdAtMs,
+    this.rowid = const Value.absent(),
+  }) : eventId = Value(eventId),
+       jpeg = Value(jpeg),
+       sha256 = Value(sha256),
+       createdAtMs = Value(createdAtMs);
+  static Insertable<PendingPhotoRow> custom({
+    Expression<String>? eventId,
+    Expression<Uint8List>? jpeg,
+    Expression<String>? sha256,
+    Expression<int>? createdAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (eventId != null) 'event_id': eventId,
+      if (jpeg != null) 'jpeg': jpeg,
+      if (sha256 != null) 'sha256': sha256,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingPhotosTableCompanion copyWith({
+    Value<String>? eventId,
+    Value<Uint8List>? jpeg,
+    Value<String>? sha256,
+    Value<int>? createdAtMs,
+    Value<int>? rowid,
+  }) {
+    return PendingPhotosTableCompanion(
+      eventId: eventId ?? this.eventId,
+      jpeg: jpeg ?? this.jpeg,
+      sha256: sha256 ?? this.sha256,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (jpeg.present) {
+      map['jpeg'] = Variable<Uint8List>(jpeg.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingPhotosTableCompanion(')
+          ..write('eventId: $eventId, ')
+          ..write('jpeg: $jpeg, ')
+          ..write('sha256: $sha256, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4606,6 +6161,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $FaceRosterStagingTableTable(this);
   late final $FaceRosterStateTableTable faceRosterStateTable =
       $FaceRosterStateTableTable(this);
+  late final $CodeRosterTableTable codeRosterTable = $CodeRosterTableTable(
+    this,
+  );
+  late final $CodeRosterStagingTableTable codeRosterStagingTable =
+      $CodeRosterStagingTableTable(this);
+  late final $PendingPhotosTableTable pendingPhotosTable =
+      $PendingPhotosTableTable(this);
   late final Index eventSyncDue = Index(
     'event_sync_due',
     'CREATE INDEX event_sync_due ON event_sync (state, next_attempt_at_ms)',
@@ -4624,6 +6186,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     faceRosterTable,
     faceRosterStagingTable,
     faceRosterStateTable,
+    codeRosterTable,
+    codeRosterStagingTable,
+    pendingPhotosTable,
     eventSyncDue,
   ];
 }
@@ -5155,6 +6720,30 @@ final class $$PunchEventsTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PendingPhotosTableTable, List<PendingPhotoRow>>
+  _pendingPhotosTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.pendingPhotosTable,
+        aliasName: 'punch_events__event_id__pending_photos__event_id',
+      );
+
+  $$PendingPhotosTableTableProcessedTableManager get pendingPhotosTableRefs {
+    final manager =
+        $$PendingPhotosTableTableTableManager(
+          $_db,
+          $_db.pendingPhotosTable,
+        ).filter(
+          (f) => f.eventId.eventId.sqlEquals($_itemColumn<String>('event_id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _pendingPhotosTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PunchEventsTableTableFilterComposer
@@ -5252,6 +6841,31 @@ class $$PunchEventsTableTableFilterComposer
           }) => $$EventSyncTableTableFilterComposer(
             $db: $db,
             $table: $db.eventSyncTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pendingPhotosTableRefs(
+    Expression<bool> Function($$PendingPhotosTableTableFilterComposer f) f,
+  ) {
+    final $$PendingPhotosTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.pendingPhotosTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PendingPhotosTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pendingPhotosTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5435,6 +7049,32 @@ class $$PunchEventsTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pendingPhotosTableRefs<T extends Object>(
+    Expression<T> Function($$PendingPhotosTableTableAnnotationComposer a) f,
+  ) {
+    final $$PendingPhotosTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.eventId,
+          referencedTable: $db.pendingPhotosTable,
+          getReferencedColumn: (t) => t.eventId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PendingPhotosTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.pendingPhotosTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$PunchEventsTableTableTableManager
@@ -5450,7 +7090,10 @@ class $$PunchEventsTableTableTableManager
           $$PunchEventsTableTableUpdateCompanionBuilder,
           (PunchEventRow, $$PunchEventsTableTableReferences),
           PunchEventRow,
-          PrefetchHooks Function({bool eventSyncTableRefs})
+          PrefetchHooks Function({
+            bool eventSyncTableRefs,
+            bool pendingPhotosTableRefs,
+          })
         > {
   $$PunchEventsTableTableTableManager(
     _$AppDatabase db,
@@ -5541,39 +7184,61 @@ class $$PunchEventsTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({eventSyncTableRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (eventSyncTableRefs) db.eventSyncTable,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (eventSyncTableRefs)
-                    await $_getPrefetchedDataByColumns<
-                      PunchEventRow,
-                      $PunchEventsTableTable,
-                      EventSyncRow,
-                      $EventSyncTableTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$PunchEventsTableTableReferences
-                          ._eventSyncTableRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$PunchEventsTableTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).eventSyncTableRefs,
-                      currentColumn: 'event_id',
-                      referencedColumn: 'event_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({eventSyncTableRefs = false, pendingPhotosTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (eventSyncTableRefs) db.eventSyncTable,
+                    if (pendingPhotosTableRefs) db.pendingPhotosTable,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (eventSyncTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PunchEventRow,
+                          $PunchEventsTableTable,
+                          EventSyncRow,
+                          $EventSyncTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PunchEventsTableTableReferences
+                              ._eventSyncTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PunchEventsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).eventSyncTableRefs,
+                          currentColumn: 'event_id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                      if (pendingPhotosTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PunchEventRow,
+                          $PunchEventsTableTable,
+                          PendingPhotoRow,
+                          $PendingPhotosTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PunchEventsTableTableReferences
+                              ._pendingPhotosTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PunchEventsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pendingPhotosTableRefs,
+                          currentColumn: 'event_id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5590,7 +7255,10 @@ typedef $$PunchEventsTableTableProcessedTableManager =
       $$PunchEventsTableTableUpdateCompanionBuilder,
       (PunchEventRow, $$PunchEventsTableTableReferences),
       PunchEventRow,
-      PrefetchHooks Function({bool eventSyncTableRefs})
+      PrefetchHooks Function({
+        bool eventSyncTableRefs,
+        bool pendingPhotosTableRefs,
+      })
     >;
 typedef $$EventSyncTableTableCreateCompanionBuilder =
     EventSyncTableCompanion Function({
@@ -7311,6 +8979,957 @@ typedef $$FaceRosterStateTableTableProcessedTableManager =
       FaceRosterStateRow,
       PrefetchHooks Function()
     >;
+typedef $$CodeRosterTableTableCreateCompanionBuilder =
+    CodeRosterTableCompanion Function({
+      required String codeId,
+      required int version,
+      required String personId,
+      required String employmentLinkId,
+      required String companyId,
+      required String displayName,
+      required String salt,
+      required String codeSha256,
+      required int revision,
+      Value<int> rowid,
+    });
+typedef $$CodeRosterTableTableUpdateCompanionBuilder =
+    CodeRosterTableCompanion Function({
+      Value<String> codeId,
+      Value<int> version,
+      Value<String> personId,
+      Value<String> employmentLinkId,
+      Value<String> companyId,
+      Value<String> displayName,
+      Value<String> salt,
+      Value<String> codeSha256,
+      Value<int> revision,
+      Value<int> rowid,
+    });
+
+class $$CodeRosterTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CodeRosterTableTable> {
+  $$CodeRosterTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get codeId => $composableBuilder(
+    column: $table.codeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get salt => $composableBuilder(
+    column: $table.salt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get codeSha256 => $composableBuilder(
+    column: $table.codeSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CodeRosterTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CodeRosterTableTable> {
+  $$CodeRosterTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get codeId => $composableBuilder(
+    column: $table.codeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get salt => $composableBuilder(
+    column: $table.salt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get codeSha256 => $composableBuilder(
+    column: $table.codeSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CodeRosterTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CodeRosterTableTable> {
+  $$CodeRosterTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get codeId =>
+      $composableBuilder(column: $table.codeId, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get companyId =>
+      $composableBuilder(column: $table.companyId, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get salt =>
+      $composableBuilder(column: $table.salt, builder: (column) => column);
+
+  GeneratedColumn<String> get codeSha256 => $composableBuilder(
+    column: $table.codeSha256,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+}
+
+class $$CodeRosterTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CodeRosterTableTable,
+          CodeRosterRow,
+          $$CodeRosterTableTableFilterComposer,
+          $$CodeRosterTableTableOrderingComposer,
+          $$CodeRosterTableTableAnnotationComposer,
+          $$CodeRosterTableTableCreateCompanionBuilder,
+          $$CodeRosterTableTableUpdateCompanionBuilder,
+          (
+            CodeRosterRow,
+            BaseReferences<_$AppDatabase, $CodeRosterTableTable, CodeRosterRow>,
+          ),
+          CodeRosterRow,
+          PrefetchHooks Function()
+        > {
+  $$CodeRosterTableTableTableManager(
+    _$AppDatabase db,
+    $CodeRosterTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CodeRosterTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CodeRosterTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CodeRosterTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> codeId = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> employmentLinkId = const Value.absent(),
+                Value<String> companyId = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String> salt = const Value.absent(),
+                Value<String> codeSha256 = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CodeRosterTableCompanion(
+                codeId: codeId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                salt: salt,
+                codeSha256: codeSha256,
+                revision: revision,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String codeId,
+                required int version,
+                required String personId,
+                required String employmentLinkId,
+                required String companyId,
+                required String displayName,
+                required String salt,
+                required String codeSha256,
+                required int revision,
+                Value<int> rowid = const Value.absent(),
+              }) => CodeRosterTableCompanion.insert(
+                codeId: codeId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                salt: salt,
+                codeSha256: codeSha256,
+                revision: revision,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CodeRosterTableTable, CodeRosterRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CodeRosterTableTable,
+                    CodeRosterRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CodeRosterTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CodeRosterTableTable,
+      CodeRosterRow,
+      $$CodeRosterTableTableFilterComposer,
+      $$CodeRosterTableTableOrderingComposer,
+      $$CodeRosterTableTableAnnotationComposer,
+      $$CodeRosterTableTableCreateCompanionBuilder,
+      $$CodeRosterTableTableUpdateCompanionBuilder,
+      (
+        CodeRosterRow,
+        BaseReferences<_$AppDatabase, $CodeRosterTableTable, CodeRosterRow>,
+      ),
+      CodeRosterRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CodeRosterStagingTableTableCreateCompanionBuilder =
+    CodeRosterStagingTableCompanion Function({
+      Value<int> seq,
+      required String op,
+      required int revision,
+      required String codeId,
+      required int version,
+      Value<String?> personId,
+      Value<String?> employmentLinkId,
+      Value<String?> companyId,
+      Value<String?> displayName,
+      Value<String?> salt,
+      Value<String?> codeSha256,
+    });
+typedef $$CodeRosterStagingTableTableUpdateCompanionBuilder =
+    CodeRosterStagingTableCompanion Function({
+      Value<int> seq,
+      Value<String> op,
+      Value<int> revision,
+      Value<String> codeId,
+      Value<int> version,
+      Value<String?> personId,
+      Value<String?> employmentLinkId,
+      Value<String?> companyId,
+      Value<String?> displayName,
+      Value<String?> salt,
+      Value<String?> codeSha256,
+    });
+
+class $$CodeRosterStagingTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CodeRosterStagingTableTable> {
+  $$CodeRosterStagingTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get codeId => $composableBuilder(
+    column: $table.codeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get salt => $composableBuilder(
+    column: $table.salt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get codeSha256 => $composableBuilder(
+    column: $table.codeSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CodeRosterStagingTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CodeRosterStagingTableTable> {
+  $$CodeRosterStagingTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get op => $composableBuilder(
+    column: $table.op,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get codeId => $composableBuilder(
+    column: $table.codeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get companyId => $composableBuilder(
+    column: $table.companyId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get salt => $composableBuilder(
+    column: $table.salt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get codeSha256 => $composableBuilder(
+    column: $table.codeSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CodeRosterStagingTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CodeRosterStagingTableTable> {
+  $$CodeRosterStagingTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get op =>
+      $composableBuilder(column: $table.op, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<String> get codeId =>
+      $composableBuilder(column: $table.codeId, builder: (column) => column);
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
+
+  GeneratedColumn<String> get employmentLinkId => $composableBuilder(
+    column: $table.employmentLinkId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get companyId =>
+      $composableBuilder(column: $table.companyId, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get salt =>
+      $composableBuilder(column: $table.salt, builder: (column) => column);
+
+  GeneratedColumn<String> get codeSha256 => $composableBuilder(
+    column: $table.codeSha256,
+    builder: (column) => column,
+  );
+}
+
+class $$CodeRosterStagingTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CodeRosterStagingTableTable,
+          CodeRosterStagingRow,
+          $$CodeRosterStagingTableTableFilterComposer,
+          $$CodeRosterStagingTableTableOrderingComposer,
+          $$CodeRosterStagingTableTableAnnotationComposer,
+          $$CodeRosterStagingTableTableCreateCompanionBuilder,
+          $$CodeRosterStagingTableTableUpdateCompanionBuilder,
+          (
+            CodeRosterStagingRow,
+            BaseReferences<
+              _$AppDatabase,
+              $CodeRosterStagingTableTable,
+              CodeRosterStagingRow
+            >,
+          ),
+          CodeRosterStagingRow,
+          PrefetchHooks Function()
+        > {
+  $$CodeRosterStagingTableTableTableManager(
+    _$AppDatabase db,
+    $CodeRosterStagingTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CodeRosterStagingTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$CodeRosterStagingTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$CodeRosterStagingTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                Value<String> op = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<String> codeId = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String?> personId = const Value.absent(),
+                Value<String?> employmentLinkId = const Value.absent(),
+                Value<String?> companyId = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> salt = const Value.absent(),
+                Value<String?> codeSha256 = const Value.absent(),
+              }) => CodeRosterStagingTableCompanion(
+                seq: seq,
+                op: op,
+                revision: revision,
+                codeId: codeId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                salt: salt,
+                codeSha256: codeSha256,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String op,
+                required int revision,
+                required String codeId,
+                required int version,
+                Value<String?> personId = const Value.absent(),
+                Value<String?> employmentLinkId = const Value.absent(),
+                Value<String?> companyId = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> salt = const Value.absent(),
+                Value<String?> codeSha256 = const Value.absent(),
+              }) => CodeRosterStagingTableCompanion.insert(
+                seq: seq,
+                op: op,
+                revision: revision,
+                codeId: codeId,
+                version: version,
+                personId: personId,
+                employmentLinkId: employmentLinkId,
+                companyId: companyId,
+                displayName: displayName,
+                salt: salt,
+                codeSha256: codeSha256,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $CodeRosterStagingTableTable,
+                    CodeRosterStagingRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CodeRosterStagingTableTable,
+                    CodeRosterStagingRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CodeRosterStagingTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CodeRosterStagingTableTable,
+      CodeRosterStagingRow,
+      $$CodeRosterStagingTableTableFilterComposer,
+      $$CodeRosterStagingTableTableOrderingComposer,
+      $$CodeRosterStagingTableTableAnnotationComposer,
+      $$CodeRosterStagingTableTableCreateCompanionBuilder,
+      $$CodeRosterStagingTableTableUpdateCompanionBuilder,
+      (
+        CodeRosterStagingRow,
+        BaseReferences<
+          _$AppDatabase,
+          $CodeRosterStagingTableTable,
+          CodeRosterStagingRow
+        >,
+      ),
+      CodeRosterStagingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PendingPhotosTableTableCreateCompanionBuilder =
+    PendingPhotosTableCompanion Function({
+      required String eventId,
+      required Uint8List jpeg,
+      required String sha256,
+      required int createdAtMs,
+      Value<int> rowid,
+    });
+typedef $$PendingPhotosTableTableUpdateCompanionBuilder =
+    PendingPhotosTableCompanion Function({
+      Value<String> eventId,
+      Value<Uint8List> jpeg,
+      Value<String> sha256,
+      Value<int> createdAtMs,
+      Value<int> rowid,
+    });
+
+final class $$PendingPhotosTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PendingPhotosTableTable,
+          PendingPhotoRow
+        > {
+  $$PendingPhotosTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PunchEventsTableTable _eventIdTable(_$AppDatabase db) => db
+      .punchEventsTable
+      .createAlias('pending_photos__event_id__punch_events__event_id');
+
+  $$PunchEventsTableTableProcessedTableManager get eventId {
+    final $_column = $_itemColumn<String>('event_id')!;
+
+    final manager = $$PunchEventsTableTableTableManager(
+      $_db,
+      $_db.punchEventsTable,
+    ).filter((f) => f.eventId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PendingPhotosTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PendingPhotosTableTable> {
+  $$PendingPhotosTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<Uint8List> get jpeg => $composableBuilder(
+    column: $table.jpeg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PunchEventsTableTableFilterComposer get eventId {
+    final $$PunchEventsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.punchEventsTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PunchEventsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.punchEventsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PendingPhotosTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PendingPhotosTableTable> {
+  $$PendingPhotosTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<Uint8List> get jpeg => $composableBuilder(
+    column: $table.jpeg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PunchEventsTableTableOrderingComposer get eventId {
+    final $$PunchEventsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.punchEventsTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PunchEventsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.punchEventsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PendingPhotosTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PendingPhotosTableTable> {
+  $$PendingPhotosTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<Uint8List> get jpeg =>
+      $composableBuilder(column: $table.jpeg, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
+
+  $$PunchEventsTableTableAnnotationComposer get eventId {
+    final $$PunchEventsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.punchEventsTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PunchEventsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.punchEventsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PendingPhotosTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PendingPhotosTableTable,
+          PendingPhotoRow,
+          $$PendingPhotosTableTableFilterComposer,
+          $$PendingPhotosTableTableOrderingComposer,
+          $$PendingPhotosTableTableAnnotationComposer,
+          $$PendingPhotosTableTableCreateCompanionBuilder,
+          $$PendingPhotosTableTableUpdateCompanionBuilder,
+          (PendingPhotoRow, $$PendingPhotosTableTableReferences),
+          PendingPhotoRow,
+          PrefetchHooks Function({bool eventId})
+        > {
+  $$PendingPhotosTableTableTableManager(
+    _$AppDatabase db,
+    $PendingPhotosTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PendingPhotosTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PendingPhotosTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PendingPhotosTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> eventId = const Value.absent(),
+                Value<Uint8List> jpeg = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<int> createdAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingPhotosTableCompanion(
+                eventId: eventId,
+                jpeg: jpeg,
+                sha256: sha256,
+                createdAtMs: createdAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String eventId,
+                required Uint8List jpeg,
+                required String sha256,
+                required int createdAtMs,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingPhotosTableCompanion.insert(
+                eventId: eventId,
+                jpeg: jpeg,
+                sha256: sha256,
+                createdAtMs: createdAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PendingPhotosTableTable, PendingPhotoRow>(table),
+                  $$PendingPhotosTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({eventId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (eventId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.eventId,
+                        referencedTable: $$PendingPhotosTableTableReferences
+                            ._eventIdTable(db),
+                        referencedColumn: $$PendingPhotosTableTableReferences
+                            ._eventIdTable(db)
+                            .eventId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PendingPhotosTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PendingPhotosTableTable,
+      PendingPhotoRow,
+      $$PendingPhotosTableTableFilterComposer,
+      $$PendingPhotosTableTableOrderingComposer,
+      $$PendingPhotosTableTableAnnotationComposer,
+      $$PendingPhotosTableTableCreateCompanionBuilder,
+      $$PendingPhotosTableTableUpdateCompanionBuilder,
+      (PendingPhotoRow, $$PendingPhotosTableTableReferences),
+      PendingPhotoRow,
+      PrefetchHooks Function({bool eventId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7339,4 +9958,13 @@ class $AppDatabaseManager {
       );
   $$FaceRosterStateTableTableTableManager get faceRosterStateTable =>
       $$FaceRosterStateTableTableTableManager(_db, _db.faceRosterStateTable);
+  $$CodeRosterTableTableTableManager get codeRosterTable =>
+      $$CodeRosterTableTableTableManager(_db, _db.codeRosterTable);
+  $$CodeRosterStagingTableTableTableManager get codeRosterStagingTable =>
+      $$CodeRosterStagingTableTableTableManager(
+        _db,
+        _db.codeRosterStagingTable,
+      );
+  $$PendingPhotosTableTableTableManager get pendingPhotosTable =>
+      $$PendingPhotosTableTableTableManager(_db, _db.pendingPhotosTable);
 }

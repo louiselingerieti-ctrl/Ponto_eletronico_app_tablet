@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../features/activation/application/terminal_state.dart';
 import '../features/activation/application/use_cases/terminal_session.dart';
 import '../features/device_health/application/ports/device_health_ports.dart';
+import '../features/face/application/use_cases/code_punch.dart';
 import '../features/face/application/use_cases/recognize_and_punch.dart';
 import '../features/face/application/use_cases/roster_sync.dart';
 import '../features/face/domain/face_policy.dart';
 import '../features/sync/application/use_cases/send_pending_events.dart';
+import 'ui/code_flow.dart';
 import 'ui/face_camera.dart';
 import 'ui/face_flow.dart';
 
@@ -25,7 +27,9 @@ class FaceTerminal extends ChangeNotifier {
     required RecognizeAndPunch recognizer,
     required TerminalSession session,
     required IncidentLog incidents,
-  })  : _roster = roster,
+    CodePunch? codes,
+  })  : _codes = codes,
+        _roster = roster,
         _rosterSync = rosterSync,
         _events = events,
         _recognizer = recognizer,
@@ -33,6 +37,7 @@ class FaceTerminal extends ChangeNotifier {
         _incidents = incidents;
 
   final FaceEngine engine;
+  final CodePunch? _codes;
   final RosterCache _roster;
   final RosterSync _rosterSync;
   final SendPendingEvents _events;
@@ -110,6 +115,21 @@ class FaceTerminal extends ChangeNotifier {
     if (out is PunchRegistered) unawaited(_sendEvents());
     return out;
   }
+
+  /// Ponto por código + foto. O JPEG sai do mesmo quadro da câmera (nativo).
+  late final CodeActions? codeActions = _codes == null
+      ? null
+      : CodeActions(
+          isLocked: () => _codes.locked,
+          lookup: _codes.lookup,
+          alreadyRegistered: _codes.alreadyRegistered,
+          punch: (e, jpeg) async {
+            final out = await _codes.punch(e, jpeg);
+            if (out is PunchRegistered) unawaited(_sendEvents());
+            return out;
+          },
+          jpeg: (f) => engine.jpegFromFrame(f),
+        );
 
   @override
   void dispose() {

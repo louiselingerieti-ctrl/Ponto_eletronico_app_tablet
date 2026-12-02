@@ -11,7 +11,10 @@ const int punchContractVersion = 1;
 enum PunchSourceType {
   biometric1N('BIOMETRIC_1N'),
   biometric11('BIOMETRIC_1_1'),
-  supervisedContingency('SUPERVISED_CONTINGENCY');
+  supervisedContingency('SUPERVISED_CONTINGENCY'),
+
+  /// Código de 6 dígitos + foto tirada na hora (quem não tem rosto aqui).
+  codeWithPhoto('CODE_WITH_PHOTO');
 
   const PunchSourceType(this.wire);
   final String wire;
@@ -25,8 +28,42 @@ enum LivenessResult {
   final String wire;
 }
 
+/// Como a pessoa foi identificada (vai em `identification` no evento).
+/// Nunca contém template, imagem ou o código digitado.
+abstract interface class PunchIdentification {
+  Map<String, Object?> toJson();
+}
+
+/// Versões de autorização usadas na decisão offline (`authorizationSnapshot`).
+abstract interface class PunchAuthorization {
+  Map<String, Object?> toJson();
+}
+
+/// Ponto por código: só o sha256 da foto (a foto sobe depois, à parte).
+class CodeIdentification implements PunchIdentification {
+  const CodeIdentification({required this.photoSha256});
+  final String photoSha256;
+
+  @override
+  Map<String, Object?> toJson() => {'method': 'CODE', 'photoSha256': photoSha256};
+
+  @override
+  String toString() => 'CodeIdentification(...)';
+}
+
+class CodeAuthorization implements PunchAuthorization {
+  const CodeAuthorization({required this.codeId, required this.codeVersion, required this.rosterRevision, required this.scopeRevision});
+  final String codeId;
+  final int codeVersion;
+  final int rosterRevision;
+  final int scopeRevision;
+
+  @override
+  Map<String, Object?> toJson() => {'codeId': codeId, 'codeVersion': codeVersion, 'rosterRevision': rosterRevision, 'scopeRevision': scopeRevision};
+}
+
 /// Resultado da identificação que levou à marcação. Nunca contém template ou imagem.
-class IdentificationEvidence {
+class IdentificationEvidence implements PunchIdentification {
   const IdentificationEvidence({
     required this.score,
     required this.threshold,
@@ -39,6 +76,7 @@ class IdentificationEvidence {
   final String modelVersion;
   final LivenessResult liveness;
 
+  @override
   Map<String, Object?> toJson() => {
         'score': score,
         'threshold': threshold,
@@ -48,7 +86,7 @@ class IdentificationEvidence {
 }
 
 /// Versões de autorização/cadastro usadas na decisão offline.
-class AuthorizationSnapshot {
+class AuthorizationSnapshot implements PunchAuthorization {
   const AuthorizationSnapshot({
     required this.scopeRevision,
     required this.rosterRevision,
@@ -59,6 +97,7 @@ class AuthorizationSnapshot {
   final int rosterRevision;
   final int credentialVersion;
 
+  @override
   Map<String, Object?> toJson() => {
         'scopeRevision': scopeRevision,
         'rosterRevision': rosterRevision,
@@ -91,8 +130,8 @@ class PunchDraft {
   final String deviceId;
   final ClockReading clock;
   final PunchSourceType sourceType;
-  final IdentificationEvidence identification;
-  final AuthorizationSnapshot authorization;
+  final PunchIdentification identification;
+  final PunchAuthorization authorization;
 
   /// Fixa sequência e encadeamento e calcula o hash do payload canônico.
   SealedPunch seal({required int deviceSequence, String? prevEventSha256}) {

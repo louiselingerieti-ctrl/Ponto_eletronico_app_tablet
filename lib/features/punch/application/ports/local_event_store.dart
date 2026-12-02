@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/punch_event.dart';
 
 /// Resultado de um commit local durável.
@@ -55,12 +57,14 @@ class LedgerReport {
 
 abstract interface class LocalEventStore {
   /// Em UMA transação: aloca a sequência, sela o evento (hash encadeado),
-  /// grava o evento e sua pendência de envio. Retorna só após o commit.
+  /// grava o evento e sua pendência de envio (e [photoJpeg], se houver, na fila
+  /// de fotos). Retorna só após o commit.
   ///
   /// Lança [EventStoreFailure]; nesse caso nada foi gravado.
   Future<CommittedPunch> appendWithPendingSync(
     PunchDraft draft, {
     required DateTime recordedAt,
+    Uint8List? photoJpeg,
   });
 
   /// Verifica sequência contínua, contador coerente e cadeia de hashes.
