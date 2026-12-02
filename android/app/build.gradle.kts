@@ -60,6 +60,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
+            // O Flutter liga o R8 no release; estas regras mantêm o que o código nativo procura pelo nome.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

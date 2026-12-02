@@ -46,6 +46,8 @@ android {
 
     defaultConfig {
         minSdk = 24
+        // Regras do R8 que o app recebe junto com o plugin (mantém as classes do ONNX Runtime).
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     testOptions {
