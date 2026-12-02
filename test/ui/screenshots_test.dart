@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/app/ui/activation_screen.dart';
-import 'package:ponto_terminal/app/ui/enroll_screen.dart';
 import 'package:ponto_terminal/app/ui/face_camera.dart';
 import 'package:ponto_terminal/app/ui/face_flow.dart';
 import 'package:ponto_terminal/app/ui/punch_screen.dart';
@@ -40,8 +39,7 @@ final screens = <String, Widget Function()>{
   'ponto': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED')),
   'ponto-registrado': () => punch(Ready(profile: profile, online: true, pendingCount: 1, clockQuality: 'TRUSTED'), result: PunchRegistered('Maria S.', at)),
   'ponto-nao-reconhecido': () => punch(Ready(profile: profile, online: false, pendingCount: 3, clockQuality: 'UNCERTAIN'), result: const NotRecognized()),
-  'ponto-sem-cadastro': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'), roster: 0),
-  'cadastro-codigo': () => EnrollScreen(camera: _camera, embed: (_, _) async => syntheticVector(1), claim: (_) async => throw UnimplementedError(), complete: (_, _) async {}, onClose: () {}),
+  'ponto-sem-rosto': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'), roster: 0),
   'revogado': () => BlockedScreen(state: Blocked(BlockedReason.revoked, profile)),
 };
 
@@ -92,7 +90,6 @@ Widget punch(Ready state, {RecognitionOutcome? result, int roster = 12}) => Punc
       camera: _camera,
       embed: (_, _) async => syntheticVector(1),
       recognize: (_) async => const NotRecognized(),
-      onEnroll: () {},
       now: () => at,
       initialResult: result,
     );

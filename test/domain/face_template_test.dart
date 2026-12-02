@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:face_engine/core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ponto_terminal/features/face/domain/enrollment_code.dart';
 import 'package:ponto_terminal/features/face/domain/face_template.dart';
 import 'package:ponto_terminal/features/face/domain/repeat_guard.dart';
 
@@ -45,12 +44,6 @@ void main() {
       final m = FaceVector.mean([for (var i = 0; i < 5; i++) nearVector(syntheticVector(3), 10 + i)]);
       expect(templateFromBytes(templateToBytes(m)).cosine(m), closeTo(1, 1e-6));
     });
-  });
-
-  test('código de cadastro: mesmo alfabeto do código de ativação (sem U e V)', () {
-    expect(EnrollmentCode.format('k7qm-xp3d'), 'K7QM-XP3D');
-    expect(EnrollmentCode.clean('UVK7QM3XPA'), 'K7QM3XPA');
-    expect(EnrollmentCode.isComplete('K7QM-XP3'), isFalse);
   });
 
   group('antirrepetição de 60 s', () {

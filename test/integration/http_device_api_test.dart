@@ -210,23 +210,5 @@ void main() {
       };
       await api.rosterApplied('tok', 44);
     });
-
-    test('cadastro: claim e complete com o corpo do contrato', () async {
-      respond = (req) async => req.uri.path.endsWith('/claim')
-          ? json(200, {'enrollmentId': 'en1', 'employmentLinkId': 'l', 'personId': 'p', 'companyId': 'c', 'displayName': 'Maria S.', 'expiresAt': '2026-12-01T11:10:00.000Z'})(req)
-          : json(201, {'credentialId': 'cr', 'version': 1, 'rosterRevision': 43})(req);
-      final c = await api.claimEnrollment('tok', 'K7QM-XP3D');
-      expect([c.enrollmentId, c.displayName], ['en1', 'Maria S.']);
-      final done = await api.completeEnrollment('tok', 'en1', templateBase64: 'QUJD', samples: 5);
-      expect(done.rosterRevision, 43);
-      expect(received.first.body, {'code': 'K7QM-XP3D'});
-      expect(received.last.path, '/v1/device/enrollments/en1/complete');
-      expect(received.last.body, {'template': 'QUJD', 'templateFormat': 'f32le-128-l2', 'modelVersion': 'sface-2021dec-fp32', 'samples': 5, 'liveness': 'PASSED'});
-    });
-
-    test('código de cadastro inválido vira invalidCode', () async {
-      respond = json(404, error('enrollment_code_invalid'));
-      await expectLater(api.claimEnrollment('tok', 'X'), throwsA(isA<DeviceApiFailure>().having((f) => f.kind, 'kind', DeviceApiFailureKind.invalidCode)));
-    });
   });
 }

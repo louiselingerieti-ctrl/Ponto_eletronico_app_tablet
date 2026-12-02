@@ -4,7 +4,6 @@ import 'package:face_engine/core.dart';
 import 'package:flutter/material.dart';
 
 import '../app/ui/activation_screen.dart';
-import '../app/ui/enroll_screen.dart';
 import '../app/ui/face_camera.dart';
 import '../app/ui/face_flow.dart';
 import '../app/ui/punch_screen.dart';
@@ -13,8 +12,6 @@ import '../app/ui/theme.dart';
 import '../features/activation/application/ports/device_profile_store.dart';
 import '../features/activation/application/terminal_state.dart';
 import '../features/activation/domain/activation_code.dart';
-import '../features/face/application/ports/face_api.dart';
-import '../features/face/application/use_cases/enroll_face.dart';
 import '../features/face/application/use_cases/recognize_and_punch.dart';
 
 /// PRÉVIA no navegador das telas REAIS do terminal, com dados fictícios.
@@ -63,8 +60,7 @@ class _PreviewAppState extends State<PreviewApp> {
     'Ponto (câmera)': () => Ready(profile: _profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'),
     'Ponto registrado': () => Ready(profile: _profile, online: true, pendingCount: 1, clockQuality: 'TRUSTED'),
     'Ponto: não reconhecido': () => Ready(profile: _profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'),
-    'Ponto: ninguém cadastrado': () => Ready(profile: _profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'),
-    'Cadastrar rosto (código K7QM-3XPA)': () => Ready(profile: _profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'),
+    'Ponto: ninguém com rosto cadastrado': () => Ready(profile: _profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'),
     'Sem conexão': () => Ready(profile: _profile.copyWith(lastContactAt: DateTime.now().subtract(const Duration(minutes: 30))), online: false, pendingCount: 3, clockQuality: 'UNCERTAIN'),
     'Suspenso': () => Blocked(BlockedReason.suspended, _profile),
     'Estabelecimento desativado': () => Blocked(BlockedReason.scopeInactive, _profile),
@@ -91,20 +87,6 @@ class _PreviewAppState extends State<PreviewApp> {
   static Future<FaceVector> _noEmbed(AnalyzedFrame _, FiveLandmarks _) => throw UnsupportedError('prévia');
 
   Widget _readyScreen(Ready s) {
-    if (_screen.startsWith('Cadastrar')) {
-      return EnrollScreen(
-        key: ValueKey('enroll-$_screen'),
-        camera: _fakeCamera,
-        embed: _noEmbed,
-        claim: (code) async {
-          await Future<void>.delayed(const Duration(milliseconds: 700));
-          if (ActivationCode.clean(code) != _demoCode) throw const EnrollmentFailure(EnrollmentError.invalidCode);
-          return EnrollmentClaim(enrollmentId: 'e', employmentLinkId: 'l', personId: 'p', companyId: 'c', displayName: 'Maria S.', expiresAt: DateTime.now().add(const Duration(minutes: 10)));
-        },
-        complete: (_, _) async {},
-        onClose: () => setState(() => _screen = _screens.keys.firstWhere((k) => k.startsWith('Ponto'))),
-      );
-    }
     return PunchScreen(
       key: ValueKey('punch-$_screen'),
       state: s,
@@ -113,7 +95,6 @@ class _PreviewAppState extends State<PreviewApp> {
       camera: _fakeCamera,
       embed: _noEmbed,
       recognize: (_) async => const NotRecognized(),
-      onEnroll: () => setState(() => _screen = _screens.keys.firstWhere((k) => k.startsWith('Cadastrar'))),
       initialResult: _screen == 'Ponto registrado'
           ? PunchRegistered('Maria S.', DateTime.now())
           : _screen.contains('não reconhecido')

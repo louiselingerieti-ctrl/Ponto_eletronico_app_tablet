@@ -4,7 +4,6 @@ import 'dart:io';
 
 import '../../application/ports/device_api.dart';
 import '../../../face/application/ports/face_api.dart';
-import '../../../face/domain/face_policy.dart';
 import '../../../face/domain/roster.dart';
 import '../../../sync/application/ports/events_api.dart';
 import '../../../sync/application/ports/sync_queue.dart';
@@ -99,31 +98,6 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
   }
 
   // ------------------------------------------------------- facial (contrato facial v1)
-  @override
-  Future<EnrollmentClaim> claimEnrollment(String accessToken, String code) async {
-    final j = await _call('POST', '/v1/device/enrollments/claim', bearer: accessToken, body: {'code': code});
-    return EnrollmentClaim(
-      enrollmentId: _s(j, 'enrollmentId'),
-      employmentLinkId: _s(j, 'employmentLinkId'),
-      personId: _s(j, 'personId'),
-      companyId: _s(j, 'companyId'),
-      displayName: _s(j, 'displayName'),
-      expiresAt: _t(j, 'expiresAt'),
-    );
-  }
-
-  @override
-  Future<EnrollmentCompleted> completeEnrollment(String accessToken, String enrollmentId, {required String templateBase64, required int samples}) async {
-    final j = await _call('POST', '/v1/device/enrollments/${Uri.encodeComponent(enrollmentId)}/complete', bearer: accessToken, body: {
-      'template': templateBase64,
-      'templateFormat': FacePolicy.templateFormat,
-      'modelVersion': FacePolicy.modelVersion,
-      'samples': samples,
-      'liveness': 'PASSED',
-    });
-    return EnrollmentCompleted(credentialId: _s(j, 'credentialId'), version: _i(j, 'version'), rosterRevision: _i(j, 'rosterRevision'));
-  }
-
   @override
   Future<RosterManifest> rosterManifest(String accessToken, {required int sinceRevision}) async {
     final j = await _call('GET', '/v1/device/roster/manifest', bearer: accessToken, query: {if (sinceRevision > 0) 'sinceRevision': '$sinceRevision'});
@@ -257,7 +231,7 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
     if (status == 429) return DeviceApiFailureKind.rateLimited;
     if (status >= 500) return DeviceApiFailureKind.network;
     return switch (code) {
-      'activation_code_invalid' || 'enrollment_code_invalid' => DeviceApiFailureKind.invalidCode,
+      'activation_code_invalid' => DeviceApiFailureKind.invalidCode,
       'device_suspended' => DeviceApiFailureKind.suspended,
       'device_revoked' => DeviceApiFailureKind.revoked,
       'device_scope_inactive' => DeviceApiFailureKind.scopeInactive,

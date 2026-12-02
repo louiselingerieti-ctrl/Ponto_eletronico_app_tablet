@@ -1,6 +1,6 @@
 /// Constantes do reconhecimento facial, num lugar só (contrato facial v1).
 abstract final class FacePolicy {
-  /// Único modelo aceito no roster, no cadastro e no evento de ponto.
+  /// Único modelo aceito no roster e no evento de ponto.
   static const modelVersion = 'sface-2021dec-fp32';
 
   /// 128 float32 little-endian (512 bytes), norma 1, em base64 padrão.
@@ -15,9 +15,6 @@ abstract final class FacePolicy {
 
   /// Mesma pessoa reconhecida de novo neste intervalo: não grava outro ponto.
   static const repeatWindow = Duration(seconds: 60);
-
-  /// Amostras boas no cadastro (a média normalizada vira o template).
-  static const enrollmentSamples = 5;
 
   /// Sincronização periódica do roster.
   static const rosterInterval = Duration(minutes: 5);
