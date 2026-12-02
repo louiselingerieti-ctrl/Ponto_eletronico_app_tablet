@@ -18,6 +18,14 @@ class AnalyzedFrame {
 
 typedef FrameHandler = Future<void> Function(AnalyzedFrame frame);
 
+/// Último erro do motor facial (detecção ou vetor), para aparecer na tela de ponto
+/// em vez de sumir em silêncio. Só o tipo e a mensagem do erro, nunca dados do quadro.
+final lastFaceEngineError = ValueNotifier<String?>(null);
+
+void reportFaceEngineError(Object e) {
+  lastFaceEngineError.value = e is PlatformException ? (e.message ?? e.code) : e.runtimeType.toString();
+}
+
 /// Câmera frontal + YuNet (no [FaceEngine]). Entrega um quadro por vez: se o
 /// anterior ainda está sendo analisado, o novo é descartado (sem fila crescendo).
 /// Usa sempre o [onFrame] atual do widget (a mesma câmera serve o ponto e o
@@ -92,8 +100,10 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
       final at = _clock.elapsedMilliseconds;
       final d = await widget.engine.detect(frame);
       if (mounted) await widget.onFrame(AnalyzedFrame(d.observations, frame, at));
-    } catch (_) {
-      // Quadro perdido não para o terminal (e nada do quadro vai para log).
+    } catch (e) {
+      // Quadro perdido não para o terminal (e nada do quadro vai para log); o erro do
+      // motor aparece na tela de ponto para quem estiver testando.
+      reportFaceEngineError(e);
     } finally {
       _busy = false;
     }

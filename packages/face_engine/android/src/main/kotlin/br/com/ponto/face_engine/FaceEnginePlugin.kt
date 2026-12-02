@@ -86,7 +86,7 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 // Throwable, não só Exception: falta de memória (OutOfMemoryError) ou erro do
                 // ONNX Runtime aqui derrubaria o app inteiro. Vira erro para o Dart, que mostra
                 // "Tente de novo". Só o tipo e a mensagem; nunca dados da imagem.
-                step("${call.method} falhou: ${e.javaClass.simpleName}")
+                step("${call.method} falhou: ${e.javaClass.simpleName}: ${e.message?.take(300)}")
                 main.post { result.error("FACE_ENGINE", "${e.javaClass.simpleName}: ${e.message}", null) }
             }
         }

@@ -101,7 +101,8 @@ class _PunchScreenState extends State<PunchScreen> {
       try {
         final v = await widget.embed(af, st.capture.landmarks!);
         out = await widget.recognize(v);
-      } catch (_) {
+      } catch (e) {
+        reportFaceEngineError(e);
         out = const NotRecognized();
       }
       if (!mounted) return;
@@ -192,6 +193,21 @@ class _PunchScreenState extends State<PunchScreen> {
       borderRadius: BorderRadius.circular(TerminalSize.radiusSurface),
       child: Stack(fit: StackFit.expand, children: [
         widget.camera(_onFrame),
+        // Erro do motor facial, se houver: visível para quem testa, em vez de sumir em silêncio.
+        ValueListenableBuilder<String?>(
+          valueListenable: lastFaceEngineError,
+          builder: (context, err, _) => err == null
+              ? const SizedBox.shrink()
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    margin: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .7), borderRadius: BorderRadius.circular(8)),
+                    child: Text('Motor facial: $err', maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  ),
+                ),
+        ),
         Align(
           alignment: Alignment.bottomCenter,
           child: Semantics(
