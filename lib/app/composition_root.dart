@@ -19,6 +19,7 @@ import '../features/device_health/application/use_cases/evaluated_clock_monitor.
 import '../features/device_health/application/use_cases/terminal_startup.dart';
 import '../features/face/adapters/outbound/drift_roster_store.dart';
 import '../features/face/application/ports/face_api.dart';
+import '../features/face/application/use_cases/code_punch.dart';
 import '../features/face/application/use_cases/recognize_and_punch.dart';
 import '../features/face/application/use_cases/roster_sync.dart';
 import '../features/provisioning/adapters/outbound/drift_provisioning_store.dart';
@@ -37,7 +38,7 @@ import 'face_terminal.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
-const appVersion = '0.4.1+10';
+const appVersion = '0.5.0+11';
 
 /// Origem da API (sem `/v1`). Em desenvolvimento:
 /// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).
@@ -175,6 +176,7 @@ Future<BootResult> bootTerminal({
         recognizer: RecognizeAndPunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
         session: session,
         incidents: incidents,
+        codes: CodePunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
       );
       final services = TerminalServices._(database, lock, registerPunch, startup, session, face);
       return Booted(services, await startup.run());

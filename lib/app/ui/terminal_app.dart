@@ -74,6 +74,7 @@ class _ReadyHomeState extends State<ReadyHome> {
             camera: _camera,
             embed: f.embed,
             recognize: f.recognize,
+            code: f.codeActions,
           );
         },
       );
