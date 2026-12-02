@@ -1,5 +1,8 @@
 package br.com.ponto.ponto_terminal
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +16,9 @@ import android.util.Base64
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.math.BigInteger
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
@@ -29,6 +35,21 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        installCrashRecorder()
+        // Diagnóstico do último fechamento anormal (o app não tem acesso ao logcat):
+        // o motivo que o Android guardou e, em erro Java/Kotlin, a pilha gravada antes de fechar.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DIAGNOSTICS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "lastExit") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                try {
+                    result.success(lastAbnormalExit())
+                } catch (e: Throwable) {
+                    result.success(null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CLOCK_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method != "read") {
@@ -76,6 +97,70 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+    }
+
+    /**
+     * Grava a pilha de um erro Java/Kotlin não tratado (qualquer thread) num arquivo
+     * privado do app antes de deixar o Android fechar o processo. Só o tipo, a mensagem
+     * e a pilha do erro: nenhum dado de imagem, rosto ou pessoa passa por aqui.
+     */
+    private fun installCrashRecorder() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        if (previous is CrashRecorder) return
+        Thread.setDefaultUncaughtExceptionHandler(CrashRecorder(File(filesDir, CRASH_FILE), previous))
+    }
+
+    private class CrashRecorder(private val file: File, private val previous: Thread.UncaughtExceptionHandler?) : Thread.UncaughtExceptionHandler {
+        override fun uncaughtException(t: Thread, e: Throwable) {
+            try {
+                val stack = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString()
+                file.writeText("${System.currentTimeMillis()}\n${t.name}\n${stack.take(6000)}")
+            } catch (_: Throwable) {
+            }
+            previous?.uncaughtException(t, e)
+        }
+    }
+
+    /** O fechamento anormal mais recente (Android 11+), com a pilha Java se houver. null = nenhum. */
+    private fun lastAbnormalExit(): Map<String, Any?>? {
+        val crashFile = File(filesDir, CRASH_FILE)
+        val javaCrash = if (crashFile.exists()) crashFile.readText() else null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return javaCrash?.let { mapOf("atMs" to it.lineSequence().first().toLongOrNull(), "reason" to "CRASH", "description" to null, "status" to null, "javaStack" to it) }
+        }
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val abnormal = setOf(
+            ApplicationExitInfo.REASON_CRASH,
+            ApplicationExitInfo.REASON_CRASH_NATIVE,
+            ApplicationExitInfo.REASON_ANR,
+            ApplicationExitInfo.REASON_LOW_MEMORY,
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+            ApplicationExitInfo.REASON_SIGNALED,
+            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
+        )
+        val last = am.getHistoricalProcessExitReasons(packageName, 0, 5).firstOrNull() ?: return null
+        if (last.reason !in abnormal) return null
+        val reason = when (last.reason) {
+            ApplicationExitInfo.REASON_CRASH -> "CRASH"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
+            ApplicationExitInfo.REASON_ANR -> "ANR"
+            ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
+            ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+            else -> "INITIALIZATION_FAILURE"
+        }
+        // Pilha Java só se for do mesmo fechamento (gravada até 1 min antes do registro do Android).
+        val javaAt = javaCrash?.lineSequence()?.first()?.toLongOrNull()
+        val sameCrash = javaAt != null && last.timestamp - javaAt in 0..60_000
+        return mapOf(
+            "atMs" to last.timestamp,
+            "reason" to reason,
+            "description" to last.description,
+            "status" to last.status,
+            "pssKb" to last.pss,
+            "rssKb" to last.rss,
+            "javaStack" to if (sameCrash) javaCrash else null,
+        )
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -142,6 +227,8 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CLOCK_CHANNEL = "br.com.ponto.terminal/clock"
         const val KEY_CHANNEL = "br.com.ponto.terminal/device_key"
+        const val DIAGNOSTICS_CHANNEL = "br.com.ponto.terminal/diagnostics"
+        const val CRASH_FILE = "last_crash.txt"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "ponto.device_key.v1"
     }

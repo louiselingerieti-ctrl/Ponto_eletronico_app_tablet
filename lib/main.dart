@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app/composition_root.dart';
+import 'app/diagnostics.dart';
 import 'app/terminal_controller.dart';
 import 'app/ui/terminal_app.dart';
 
@@ -31,7 +32,13 @@ Future<void> main() async {
       runApp(TerminalApp(home: MaintenanceHome(code: reason)));
     case Booted(:final services):
       final controller = TerminalController(services.session);
-      runApp(TerminalApp(home: TerminalHome(controller: controller, face: services.face)));
+      final home = TerminalHome(controller: controller, face: services.face);
+      // Se o app fechou sozinho da última vez, mostra o motivo (o terminal não tem logcat).
+      final diagnostics = Diagnostics();
+      final lastExit = await diagnostics.unseenAbnormalExit();
+      runApp(TerminalApp(
+        home: lastExit == null ? home : LastExitNotice(exit: lastExit, onDismiss: () => diagnostics.markSeen(lastExit), child: home),
+      ));
       await services.face.start();
       await controller.start();
   }
