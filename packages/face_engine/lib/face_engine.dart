@@ -102,5 +102,22 @@ class FaceEngine {
     return EmbedResult(FaceVector.normalized(v), (r!['inferenceMs'] as num).toInt(), (r['totalMs'] as num).toInt());
   }
 
+  /// Foto JPEG do quadro (em pé, lado maior ≤ [maxSide]) para o ponto por código.
+  /// O nativo baixa a qualidade até caber em [maxBytes]; se não couber, erro.
+  /// Só para a foto que vai ao RH: nada é gravado aqui.
+  Future<Uint8List> jpegFromFrame(CameraFrame frame, {int maxSide = 640, int quality = 70, int maxBytes = 200000}) async {
+    final r = await _channel.invokeMethod<Uint8List>('jpegFromFrame', {
+      'nv21': frame.nv21,
+      'width': frame.width,
+      'height': frame.height,
+      'rotation': frame.rotation,
+      'maxSide': maxSide,
+      'quality': quality,
+      'maxBytes': maxBytes,
+    });
+    if (r == null || r.length < 3 || r[0] != 0xFF || r[1] != 0xD8 || r[2] != 0xFF) throw const FormatException('O motor não devolveu uma foto JPEG.');
+    return r;
+  }
+
   Future<void> close() => _channel.invokeMethod<void>('close');
 }
