@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
@@ -14,6 +15,7 @@ class DriftLocalEventStore implements LocalEventStore {
   Future<CommittedPunch> appendWithPendingSync(
     PunchDraft draft, {
     required DateTime recordedAt,
+    Uint8List? photoJpeg,
   }) async {
     try {
       return await _db.transaction(() async {
@@ -61,6 +63,14 @@ class DriftLocalEventStore implements LocalEventStore {
               ..where((t) => t.id.equals(1)))
             .write(DeviceSequenceTableCompanion(
                 nextValue: Value(sealed.deviceSequence + 1)));
+        if (photoJpeg != null) {
+          await _db.into(_db.pendingPhotosTable).insert(PendingPhotosTableCompanion.insert(
+                eventId: draft.eventId,
+                jpeg: photoJpeg,
+                sha256: sha256.convert(photoJpeg).toString(),
+                createdAtMs: nowMs,
+              ));
+        }
 
         return CommittedPunch(
           eventId: draft.eventId,
