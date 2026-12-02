@@ -32,7 +32,6 @@ class PunchScreen extends StatefulWidget {
     required this.camera,
     required this.embed,
     required this.recognize,
-    required this.onEnroll,
     this.now = DateTime.now,
     this.resultHold = const Duration(seconds: 4),
     this.initialResult,
@@ -44,7 +43,6 @@ class PunchScreen extends StatefulWidget {
   final Widget Function(FrameHandler onFrame) camera;
   final Embedder embed;
   final Future<RecognitionOutcome> Function(FaceVector query) recognize;
-  final VoidCallback onEnroll;
   final DateTime Function() now;
 
   /// Quanto tempo o resultado fica na tela antes da próxima pessoa.
@@ -186,8 +184,8 @@ class _PunchScreenState extends State<PunchScreen> {
     if (widget.rosterCount == 0) {
       return card(
         Lucide.users,
-        'Ninguém foi cadastrado ainda',
-        'Para registrar o ponto aqui, cada pessoa precisa cadastrar o rosto neste tablet uma vez. O RH gera um código de cadastro no portal; com ele, toque em "Cadastrar rosto".',
+        'Ninguém tem rosto cadastrado ainda',
+        'O RH cadastra o rosto de cada funcionário pela foto dele, no portal. Assim que houver rostos cadastrados, eles chegam a este tablet sozinhos e o ponto pode ser registrado aqui.',
       );
     }
     return ClipRRect(
@@ -272,16 +270,6 @@ class _PunchScreenState extends State<PunchScreen> {
     ];
     final footer = <Widget>[
       Text('Pontos guardados no tablet: ${s.pendingCount} · Relógio: ${_clockLabel[s.clockQuality] ?? s.clockQuality}', style: tText(14, color: c.sub)),
-      const SizedBox(height: 4),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          onPressed: widget.engine == FaceEngineStatus.ready ? widget.onEnroll : null,
-          style: TextButton.styleFrom(foregroundColor: c.sub, minimumSize: const Size(TerminalSize.minTouch, TerminalSize.minTouch), padding: const EdgeInsets.symmetric(horizontal: 8)),
-          icon: const Icon(Lucide.userPlus, size: 18),
-          label: Text('Cadastrar rosto', style: tText(16, weight: 600)),
-        ),
-      ),
     ];
     if (!scroll) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, SizedBox(height: l.gap), ...footer]);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

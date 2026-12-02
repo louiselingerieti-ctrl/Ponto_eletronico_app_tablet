@@ -169,6 +169,5 @@ abstract final class Lucide {
   static const wrench = IconData(0xe1b1, fontFamily: _f);
   static const scanFace = IconData(0xe375, fontFamily: _f);
   static const users = IconData(0xe1a4, fontFamily: _f);
-  static const userPlus = IconData(0xe1a2, fontFamily: _f);
   static const x = IconData(0xe1b2, fontFamily: _f);
 }

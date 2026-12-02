@@ -43,11 +43,6 @@ class FakeRosterApi implements FaceApi {
     if (failApplied != null) throw failApplied!;
     applied.add(rosterRevision);
   }
-
-  @override
-  Future<EnrollmentClaim> claimEnrollment(String accessToken, String code) => throw UnimplementedError();
-  @override
-  Future<EnrollmentCompleted> completeEnrollment(String accessToken, String enrollmentId, {required String templateBase64, required int samples}) => throw UnimplementedError();
 }
 
 RosterManifest manifest({required int revision, int base = 0, int count = 0, int scope = 3, String model = FacePolicy.modelVersion}) => RosterManifest(

@@ -2,7 +2,7 @@
 
 Terminal autônomo de registro de ponto, offline-first. Guia: `../Relatorio_Implementacao_Claude_Terminal_Flutter_v1_0.pdf`. Planejamento: [docs/fase-0-diagnostico.md](docs/fase-0-diagnostico.md). Contrato proposto com o backend: [docs/contrato-terminal-v1.md](docs/contrato-terminal-v1.md).
 
-> **Incremento atual: T2 — reconhecimento facial e registro de ponto (v0.3.0).** Depois de ativado (T1), a tela principal é a câmera frontal: a pessoa olha, vira o rosto para um lado e volta (prova de vida), o tablet compara com os rostos cadastrados **no próprio aparelho** (1:N) e grava o ponto no livro local; os pontos vão para o servidor em lotes. O cadastro do rosto é presencial, com um código que o RH gera no portal. Sem modo quiosque. **Piloto em 1 tablet:** o limiar 0,50 ainda não foi medido com pessoas reais.
+> **Incremento atual: T2 — reconhecimento facial e registro de ponto (v0.3.1).** Depois de ativado (T1), a tela principal é a câmera frontal: a pessoa olha, vira o rosto para um lado e volta (prova de vida), o tablet compara com os rostos guardados **no próprio aparelho** (1:N) e grava o ponto no livro local; os pontos vão para o servidor em lotes. **Desde a v0.3.1 o rosto não é cadastrado no tablet:** o RH envia a foto do funcionário no portal, o servidor gera o vetor do rosto e o tablet só o recebe pelo roster. Sem modo quiosque. **Piloto em 1 tablet:** o limiar 0,50 ainda não foi medido com pessoas reais.
 
 ## Reconhecimento facial e ponto (T2)
 
@@ -11,20 +11,19 @@ Contrato: [docs/contrato-terminal-v1.md](docs/contrato-terminal-v1.md), seções
 | Peça | Onde | Nota |
 |---|---|---|
 | Motor | `packages/face_engine` | YuNet 2023mar (detecção, MIT) + SFace 2021dec fp32 (vetor de 128 números, Apache-2.0) no ONNX Runtime Android (MIT). Sem nuvem, sem licença paga, sem ML Kit/Firebase/telemetria |
-| Câmera | `lib/app/ui/face_camera.dart` | `camera` 0.12.2 (CameraX), quadros NV21 só em memória; uma câmera só para ponto e cadastro |
-| Constantes | `FacePolicy` (`lib/features/face/domain/face_policy.dart`) | limiar 0,50, margem 0,05, antirrepetição 60 s, 5 amostras, roster a cada 5 min, `sface-2021dec-fp32` / `f32le-128-l2` |
+| Câmera | `lib/app/ui/face_camera.dart` | `camera` 0.12.2 (CameraX), quadros NV21 só em memória; usada só no ponto |
+| Constantes | `FacePolicy` (`lib/features/face/domain/face_policy.dart`) | limiar 0,50, margem 0,05, antirrepetição 60 s, roster a cada 5 min, `sface-2021dec-fp32` / `f32le-128-l2` |
 | Ponto | `RecognizeAndPunch` | qualidade (`QualityRules`) → virar o rosto (`LivenessCheck`) → vetor → `Gallery` + `Identification.decide` → `RegisterPunch` (`BIOMETRIC_1N`, `identification`, `authorizationSnapshot`). Mesma pessoa em < 60 s não grava de novo |
-| Cadastro | `EnrollFace` + `EnrollScreen` | código XXXX-XXXX → claim → nome → prova de vida + 5 amostras → média normalizada → complete (template base64 f32le) → baixa o roster |
+| Cadastro | portal + servidor (fora do app) | o RH envia a foto do funcionário no portal; o servidor gera o template e o publica no roster. O app não tem tela, código nem rota de cadastro (`/v1/device/enrollments/*` foi removido) |
 | Roster | `RosterSync` + `DriftRosterStore` | manifest → páginas no staging → troca atômica numa transação → POST applied. Modelo diferente invalida o pacote; `scopeRevision` mudou = descarta e pede SNAPSHOT |
 | Envio | `SendPendingEvents` | a cada 30 s, lotes de até 50, `POST /v1/device-events/batch` com o payload canônico como texto; resultado aplicado conforme a tabela do contrato |
 | Banco | schema v2 (`face_roster`, `face_roster_staging`, `face_roster_state`) | migração v1 → v2 idempotente; o banco continua cifrado (sqlite3mc) |
 
 Telas (`lib/app/ui/`):
 
-- **Ponto** (`PunchScreen`): câmera à esquerda com a instrução por cima; à direita marca, conexão, relógio, data, terminal e o resultado — "Ponto registrado — Maria S. — 08:02", "Ponto já registrado — …" (repetição) ou "Não reconhecido. Tente de novo ou procure o RH." Sem roster: explica que ninguém foi cadastrado ainda. Embaixo, discreto, **Cadastrar rosto**. No celular, câmera em cima e informações embaixo.
-- **Cadastro** (`EnrollScreen`): código → "Cadastro de Maria S." → câmera com o progresso (prova de vida, amostras n de 5) → envio → "Rosto cadastrado". Se o rosto sai da câmera ou entra outra pessoa, recomeça.
+- **Ponto** (`PunchScreen`): câmera à esquerda com a instrução por cima; à direita marca, conexão, relógio, data, terminal e o resultado — "Ponto registrado — Maria S. — 08:02", "Ponto já registrado — …" (repetição) ou "Não reconhecido. Tente de novo ou procure o RH." Sem roster: "Ninguém tem rosto cadastrado ainda", explicando que o RH cadastra pela foto do funcionário no portal. No celular, câmera em cima e informações embaixo.
 
-Privacidade: nenhuma imagem é gravada em disco nem enviada; o vetor só sai no `complete` do cadastro; incidentes e logs levam só códigos técnicos (nunca template, imagem ou nome). Os templates do roster ficam no banco cifrado.
+Privacidade: nenhuma imagem é gravada em disco nem enviada; o tablet nunca envia vetor de rosto (só recebe os do roster); incidentes e logs levam só códigos técnicos (nunca template, imagem ou nome). Os templates do roster ficam no banco cifrado.
 
 Modelos: os `.onnx` (~39 MB) **não** estão no git. Antes do primeiro build:
 
@@ -108,7 +107,7 @@ lib/
     sync/           estados e backoff; SyncQueue (Drift)
     provisioning/   escopo do dispositivo; ProvisioningStore; DeviceCredentialStore
     device_health/  relógio e qualidade; incidentes; TerminalStartup
-    face/           roster (staging + troca atômica), cadastro, reconhecimento 1:N + ponto
+    face/           roster (staging + troca atômica), reconhecimento 1:N + ponto
 packages/face_engine/  motor facial (YuNet + SFace no ONNX Runtime; núcleo puro em core.dart)
 test/
   domain/           regras puras

@@ -6,8 +6,6 @@ import 'package:flutter/foundation.dart';
 import '../features/activation/application/terminal_state.dart';
 import '../features/activation/application/use_cases/terminal_session.dart';
 import '../features/device_health/application/ports/device_health_ports.dart';
-import '../features/face/application/ports/face_api.dart';
-import '../features/face/application/use_cases/enroll_face.dart';
 import '../features/face/application/use_cases/recognize_and_punch.dart';
 import '../features/face/application/use_cases/roster_sync.dart';
 import '../features/face/domain/face_policy.dart';
@@ -25,14 +23,12 @@ class FaceTerminal extends ChangeNotifier {
     required RosterSync rosterSync,
     required SendPendingEvents events,
     required RecognizeAndPunch recognizer,
-    required EnrollFace enrollment,
     required TerminalSession session,
     required IncidentLog incidents,
   })  : _roster = roster,
         _rosterSync = rosterSync,
         _events = events,
         _recognizer = recognizer,
-        _enrollment = enrollment,
         _session = session,
         _incidents = incidents;
 
@@ -41,7 +37,6 @@ class FaceTerminal extends ChangeNotifier {
   final RosterSync _rosterSync;
   final SendPendingEvents _events;
   final RecognizeAndPunch _recognizer;
-  final EnrollFace _enrollment;
   final TerminalSession _session;
   final IncidentLog _incidents;
 
@@ -115,10 +110,6 @@ class FaceTerminal extends ChangeNotifier {
     if (out is PunchRegistered) unawaited(_sendEvents());
     return out;
   }
-
-  Future<EnrollmentClaim> claim(String code) => _enrollment.claim(code);
-
-  Future<void> complete(EnrollmentClaim claim, List<FaceVector> samples) => _enrollment.complete(claim, samples);
 
   @override
   void dispose() {

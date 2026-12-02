@@ -6,7 +6,7 @@ Princípios:
 
 - O servidor resolve o escopo pela **credencial do dispositivo**. `tenantId`/`companyId` enviados pelo terminal são apenas conferidos, nunca usados como autorização.
 - Conta humana (Better Auth) não autentica o coletor.
-- Template biométrico só trafega em `GET /v1/device/roster/items` e `POST /v1/device/enrollments/{id}/complete`; nunca em eventos, ACKs ou logs.
+- Template biométrico só trafega em `GET /v1/device/roster/items` (servidor → terminal); o terminal nunca envia template. Nunca em eventos, ACKs ou logs.
 - `contractVersion` (inteiro) acompanha toda requisição no header `X-Contract-Version: 1`.
 
 ## 1. Identidade do dispositivo
@@ -56,7 +56,7 @@ Proposta (decisão aberta com o backend):
 
 ## 3. Roster biométrico
 
-Fonte única: **contrato facial v1** (seção 2), combinado com o backend em 01/12/2026. Implementado no app v0.3.0 (`lib/features/face`). Template: `templateFormat = "f32le-128-l2"` (128 float32 little-endian = 512 bytes, norma 1, base64 padrão), `modelVersion = "sface-2021dec-fp32"`. O template só trafega em `GET /v1/device/roster/items` (volta) e `POST /v1/device/enrollments/{id}/complete` (ida).
+Fonte única: **contrato facial v1** (seção 2), combinado com o backend em 01/12/2026. Implementado no app v0.3.0 (`lib/features/face`). Template: `templateFormat = "f32le-128-l2"` (128 float32 little-endian = 512 bytes, norma 1, base64 padrão), `modelVersion = "sface-2021dec-fp32"`. O template é gerado no servidor a partir da foto enviada pelo RH e só trafega em `GET /v1/device/roster/items`, do servidor para o terminal (desde o v0.3.1 não há rota de cadastro no terminal).
 
 ### `GET /v1/device/roster/manifest?sinceRevision=<n>`
 
@@ -83,7 +83,7 @@ Fonte única: **contrato facial v1** (seção 2), combinado com o backend em 01/
 
 `{ "rosterRevision": 43 }`, só depois da troca local inteira. Se falhar, a rodada seguinte repete (o app guarda a última revisão informada).
 
-### O que o app faz (a cada 5 min, logo depois de ativar e logo depois de um cadastro)
+### O que o app faz (a cada 5 min e logo depois de ativar)
 
 1. manifest (`sinceRevision` = revisão aplicada); confere modelo, formato, modo e `baseRevision`;
 2. páginas de items → tabela de **staging** (`face_roster_staging`, banco cifrado), conferindo em cada item: revisão em `(since, rosterRevision]` e em ordem, `modelVersion`, companhia dentro de `companyIds` do terminal, template decodificável (512 bytes, sem NaN, norma 1 ± 0,01);
@@ -93,9 +93,13 @@ Fonte única: **contrato facial v1** (seção 2), combinado com o backend em 01/
 
 Qualquer item inválido (inclusive **um único** `modelVersion` diferente) invalida o pacote inteiro: a base anterior fica, o staging é esvaziado, incidente `ROSTER_PACKAGE_INVALID` (detalhe = motivo técnico, nunca o template). Queda de rede no meio: base anterior intacta.
 
-### Cadastro presencial (contrato facial v1, seção 1)
+### Cadastro do rosto: pela foto, no servidor (desde o app v0.3.1)
 
-`POST /v1/device/enrollments/claim` `{ "code": "K7QM-XP3D" }` → nome; o app colhe prova de vida + 5 amostras, faz a média normalizada e manda `POST /v1/device/enrollments/{id}/complete` `{ template, templateFormat, modelVersion, samples: 5, liveness: "PASSED" }` → `201 { credentialId, version, rosterRevision }`; em seguida sincroniza o roster. Código com o mesmo alfabeto do código de ativação (`ABCDEFGHJKMNPQRSTWXYZ23456789`). Erros: `404 enrollment_code_invalid`, `429 rate_limited`, `404 enrollment_not_found` (venceu ou já concluído), `422 template_invalid | model_unsupported | liveness_required`.
+O rosto **não é mais cadastrado no tablet**. O RH envia a foto do funcionário no portal; o **servidor** gera o template (`sface-2021dec-fp32`, `f32le-128-l2`) a partir da foto e o publica no roster do estabelecimento. O tablet só recebe esses rostos pelo roster acima (manifest → items → applied), sem nenhuma mudança no roster.
+
+As rotas de cadastro presencial `POST /v1/device/enrollments/claim` e `POST /v1/device/enrollments/{id}/complete` foram **removidas** do servidor (respondem `404`) e do app: não há mais código de cadastro, tela de cadastro nem envio de template pelo terminal. O terminal nunca envia template.
+
+Sem rostos no roster, a tela de ponto diz que ninguém tem rosto cadastrado ainda e que o RH cadastra pela foto do funcionário no portal.
 
 ## 4. Eventos
 

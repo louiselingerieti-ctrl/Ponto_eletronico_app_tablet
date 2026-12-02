@@ -4,7 +4,6 @@ import '../../features/activation/application/terminal_state.dart';
 import '../face_terminal.dart';
 import '../terminal_controller.dart';
 import 'activation_screen.dart';
-import 'enroll_screen.dart';
 import 'face_camera.dart';
 import 'punch_screen.dart';
 import 'status_screen.dart';
@@ -46,8 +45,9 @@ class TerminalHome extends StatelessWidget {
       );
 }
 
-/// Terminal ativo: tela de ponto ou cadastro de rosto. As duas usam a MESMA
-/// câmera (GlobalKey): trocar de tela não abre uma segunda câmera.
+/// Terminal ativo: tela de ponto. O rosto não é cadastrado no tablet: o RH
+/// envia a foto no portal, o servidor gera o template e ele chega pelo roster.
+/// A câmera fica numa GlobalKey: reconstruir a tela não abre uma segunda câmera.
 class ReadyHome extends StatefulWidget {
   const ReadyHome({super.key, required this.state, required this.face});
   final Ready state;
@@ -59,7 +59,6 @@ class ReadyHome extends StatefulWidget {
 
 class _ReadyHomeState extends State<ReadyHome> {
   final _cameraKey = GlobalKey();
-  var _enrolling = false;
 
   Widget _camera(FrameHandler onFrame) => FaceCamera(key: _cameraKey, engine: widget.face.engine, onFrame: onFrame);
 
@@ -68,15 +67,6 @@ class _ReadyHomeState extends State<ReadyHome> {
         listenable: widget.face,
         builder: (context, _) {
           final f = widget.face;
-          if (_enrolling) {
-            return EnrollScreen(
-              camera: _camera,
-              embed: f.embed,
-              claim: f.claim,
-              complete: f.complete,
-              onClose: () => setState(() => _enrolling = false),
-            );
-          }
           return PunchScreen(
             state: widget.state,
             rosterCount: f.rosterCount,
@@ -84,7 +74,6 @@ class _ReadyHomeState extends State<ReadyHome> {
             camera: _camera,
             embed: f.embed,
             recognize: f.recognize,
-            onEnroll: () => setState(() => _enrolling = true),
           );
         },
       );
