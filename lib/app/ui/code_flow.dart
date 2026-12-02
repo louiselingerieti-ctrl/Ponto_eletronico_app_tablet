@@ -14,8 +14,11 @@ import 'widgets.dart';
 
 /// O que a tela do código precisa (o [CodePunch] e o JPEG do motor facial).
 class CodeActions {
-  const CodeActions({required this.lookup, required this.alreadyRegistered, required this.punch, required this.jpeg});
+  const CodeActions({required this.lookup, required this.alreadyRegistered, required this.punch, required this.jpeg, this.isLocked});
   final CodeLookup Function(String typed) lookup;
+
+  /// Trava de tentativas em vigor (a tela abre já mostrando e sem teclas).
+  final bool Function()? isLocked;
   final Future<AlreadyRegistered?> Function(CodeEntry entry) alreadyRegistered;
   final Future<RecognitionOutcome> Function(CodeEntry entry, Uint8List jpeg) punch;
   final Future<Uint8List> Function(CameraFrame frame) jpeg;
@@ -29,15 +32,25 @@ enum _Step { keypad, confirm, capture, working }
 
 /// Ponto por código: teclado de 6 dígitos → "Você é (nome)?" → contagem de 3 s
 /// com a câmera → foto do último quadro em que havia um rosto. O código digitado
-/// só vive neste widget até a conferência; nada dele é guardado.
+/// só vive neste widget até a conferência; nada dele é guardado. Parado por
+/// [idleTimeout] no teclado, no "Você é?" ou no "tente de novo", volta ao rosto:
+/// o tablet não fica preso nem com o nome de alguém na tela.
 class CodeFlow extends StatefulWidget {
-  const CodeFlow({super.key, required this.actions, required this.camera, required this.onDone, this.countdown = const Duration(seconds: 3)});
+  const CodeFlow({
+    super.key,
+    required this.actions,
+    required this.camera,
+    required this.onDone,
+    this.countdown = const Duration(seconds: 3),
+    this.idleTimeout = const Duration(seconds: 30),
+  });
   final CodeActions actions;
   final Widget Function(FrameHandler onFrame) camera;
 
   /// null = cancelado (nada gravado).
   final void Function(RecognitionOutcome? outcome) onDone;
   final Duration countdown;
+  final Duration idleTimeout;
 
   @override
   State<CodeFlow> createState() => _CodeFlowState();
@@ -53,22 +66,43 @@ class _CodeFlowState extends State<CodeFlow> {
   AnalyzedFrame? _lastFace;
   var _noFace = false;
   var _closed = false;
+  Timer? _idle;
+
+  bool get _locked => widget.actions.isLocked?.call() ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_locked) _error = codeLockedText;
+    _touch();
+  }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _idle?.cancel();
     super.dispose();
+  }
+
+  /// Recomeça a contagem de inatividade (só onde a tela espera alguém).
+  void _touch() {
+    _idle?.cancel();
+    _idle = Timer(widget.idleTimeout, () {
+      if (mounted) _done(null);
+    });
   }
 
   void _done(RecognitionOutcome? out) {
     if (_closed) return;
     _closed = true;
     _timer?.cancel();
+    _idle?.cancel();
     widget.onDone(out);
   }
 
   void _digit(String d) {
-    if (_typed.length >= 6) return;
+    if (_typed.length >= 6 || _locked) return;
+    _touch();
     setState(() {
       _typed += d;
       _error = null;
@@ -77,6 +111,7 @@ class _CodeFlowState extends State<CodeFlow> {
   }
 
   void _erase() {
+    _touch();
     if (_typed.isEmpty) return;
     setState(() => _typed = _typed.substring(0, _typed.length - 1));
   }
@@ -93,6 +128,7 @@ class _CodeFlowState extends State<CodeFlow> {
         final recent = await widget.actions.alreadyRegistered(entry);
         if (!mounted) return;
         if (recent != null) return _done(recent);
+        _touch();
         setState(() {
           _entry = entry;
           _step = _Step.confirm;
@@ -102,6 +138,7 @@ class _CodeFlowState extends State<CodeFlow> {
 
   void _startCapture() {
     _timer?.cancel();
+    _idle?.cancel();
     setState(() {
       _step = _Step.capture;
       _noFace = false;
@@ -125,6 +162,7 @@ class _CodeFlowState extends State<CodeFlow> {
   Future<void> _shoot() async {
     final f = _lastFace, e = _entry;
     if (f == null || e == null) {
+      _touch();
       setState(() => _noFace = true);
       return;
     }
@@ -178,7 +216,8 @@ class _CodeFlowState extends State<CodeFlow> {
             ),
           ),
         );
-    Widget digit(int d) => Expanded(child: key('$d', onTap: () => _digit('$d'), k: ValueKey('digit-$d')));
+    final locked = _locked;
+    Widget digit(int d) => Expanded(child: key('$d', onTap: locked ? null : () => _digit('$d'), k: ValueKey('digit-$d')));
     final slots = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -232,10 +271,13 @@ class _CodeFlowState extends State<CodeFlow> {
       SizedBox(
         height: l.button,
         child: OutlinedButton(
-          onPressed: () => setState(() {
-            _entry = null;
-            _step = _Step.keypad;
-          }),
+          onPressed: () {
+            _touch();
+            setState(() {
+              _entry = null;
+              _step = _Step.keypad;
+            });
+          },
           style: OutlinedButton.styleFrom(side: BorderSide(color: c.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton))),
           child: Text('Não', style: tText(20, weight: 700, color: c.ink)),
         ),

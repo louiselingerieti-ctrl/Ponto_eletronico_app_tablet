@@ -34,6 +34,7 @@ class FakeCodes {
   AlreadyRegistered? recent;
 
   CodeActions get actions => CodeActions(
+        isLocked: () => misses >= 5,
         lookup: (typed) {
           if (misses >= 5) return CodeLocked(at.add(const Duration(minutes: 2)));
           if (typed == '123456') {
@@ -154,6 +155,37 @@ void main() {
     await t.pump();
     expect(find.text('Ponto já registrado — Maria S. — 08:02'), findsOneWidget);
     expect(codes.punched, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('parado no teclado ou no "Você é?" por 30 s → volta ao rosto sem gravar', (t) async {
+    await open(t);
+    await type(t, '12');
+    await t.pump(const Duration(seconds: 29));
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget, reason: 'ainda dentro do prazo');
+    await type(t, '3456');
+    expect(find.text('Você é Maria S.?'), findsOneWidget);
+    await t.pump(const Duration(seconds: 31));
+    await t.pump();
+    expect(find.text('Você é Maria S.?'), findsNothing);
+    expect(find.byKey(const ValueKey('digit-1')), findsNothing);
+    expect(find.text('Bater com código'), findsOneWidget);
+    expect(codes.punched, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('travado: ao reabrir o teclado já mostra a trava e as teclas não respondem', (t) async {
+    await open(t);
+    for (var i = 0; i < 5; i++) {
+      await type(t, '99999$i');
+    }
+    await t.tap(find.text('Cancelar'));
+    await t.pump();
+    await t.tap(find.text('Bater com código'));
+    await t.pump();
+    expect(find.text('Muitas tentativas. Tente de novo em 2 minutos.'), findsOneWidget);
+    final key = t.widget<OutlinedButton>(find.byKey(const ValueKey('digit-1')));
+    expect(key.onPressed, isNull);
     await t.pumpWidget(const SizedBox());
   });
 

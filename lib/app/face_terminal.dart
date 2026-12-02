@@ -120,6 +120,7 @@ class FaceTerminal extends ChangeNotifier {
   late final CodeActions? codeActions = _codes == null
       ? null
       : CodeActions(
+          isLocked: () => _codes.locked,
           lookup: _codes.lookup,
           alreadyRegistered: _codes.alreadyRegistered,
           punch: (e, jpeg) async {

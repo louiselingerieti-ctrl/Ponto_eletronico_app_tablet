@@ -88,10 +88,13 @@ void main() {
     for (var i = 0; i < 4; i++) {
       expect(uc.lookup('00000$i'), isA<CodeNotFound>());
     }
+    expect(uc.locked, isFalse);
     final locked = uc.lookup('000009');
     expect(locked, isA<CodeLocked>().having((l) => l.until, 'until', h.now.add(const Duration(minutes: 2))));
+    expect(uc.locked, isTrue, reason: 'a tela já abre mostrando a trava');
     expect(uc.lookup('123456'), isA<CodeLocked>(), reason: 'nem o código certo passa durante a trava');
     h.now = h.now.add(const Duration(minutes: 2));
+    expect(uc.locked, isFalse);
     expect(uc.lookup('123456'), isA<CodeFound>());
   });
 

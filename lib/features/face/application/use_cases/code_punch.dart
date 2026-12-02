@@ -58,6 +58,13 @@ class CodePunch {
   int _misses = 0;
   DateTime? _lockedUntil;
 
+  /// Trava em vigor agora (a tela abre já mostrando). Só na memória e vale
+  /// para o tablet inteiro, como a contagem de erros.
+  bool get locked {
+    final until = _lockedUntil;
+    return until != null && _now().isBefore(until);
+  }
+
   /// 5 códigos errados seguidos → [CodeLocked] por 2 min. Um acerto zera.
   CodeLookup lookup(String typed) {
     final now = _now();

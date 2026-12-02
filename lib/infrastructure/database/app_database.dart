@@ -295,6 +295,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(codeRosterTable);
             await m.createTable(codeRosterStagingTable);
             await m.createTable(pendingPhotosTable);
+            // A 0.4 sincronizou só rostos: os códigos já criados no servidor têm
+            // revisão menor que a aplicada aqui e nunca viriam num DELTA. Zerar
+            // força um SNAPSHOT na próxima sincronização; os rostos ficam até lá.
+            await customStatement('UPDATE face_roster_state SET applied_revision = 0, reported_revision = 0');
           }
         },
         beforeOpen: (details) async {

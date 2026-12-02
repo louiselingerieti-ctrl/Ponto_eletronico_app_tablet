@@ -158,6 +158,8 @@ void main() {
         await h0.provisioning.save(syntheticProvisioning());
         await h0.registerPunch().execute(syntheticRequest());
         await db0.customStatement("INSERT INTO face_roster (credential_id, version, person_id, employment_link_id, company_id, display_name, template, model_version, revision) VALUES ('c1', 1, 'p', 'l', 'co', 'Pessoa 1', x'00', 'm', 1)");
+        // Tablet 0.4 já sincronizado (só rostos) até a revisão 501.
+        await db0.customStatement('INSERT OR REPLACE INTO face_roster_state (id, applied_revision, scope_revision, reported_revision, updated_at_ms) VALUES (1, 501, 7, 501, 0)');
         for (final t in ['pending_photos', 'code_roster_staging', if (!partial) 'code_roster']) {
           await db0.customStatement('DROP TABLE $t');
         }
@@ -173,6 +175,10 @@ void main() {
         }
         final faces = await db.customSelect('SELECT count(*) AS c FROM face_roster').getSingle();
         expect(faces.read<int>('c'), 1);
+        // Códigos criados antes da atualização têm revisão menor que a do tablet:
+        // a primeira sincronização depois da 0.5 precisa ser SNAPSHOT (revisão 0).
+        final st = await db.customSelect('SELECT applied_revision, reported_revision FROM face_roster_state WHERE id = 1').getSingle();
+        expect([st.read<int>('applied_revision'), st.read<int>('reported_revision')], [0, 0]);
         final ledger = await Harness(db).events.inspectLedger();
         expect(ledger.eventCount, 1);
         expect(ledger.isIntact, isTrue);
