@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/app/ui/face_camera.dart';
 import 'package:ponto_terminal/app/ui/face_flow.dart';
 import 'package:ponto_terminal/app/ui/punch_screen.dart';
+import 'package:ponto_terminal/app/ui/status_screen.dart' show hourMinute;
 import 'package:ponto_terminal/app/ui/theme.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_profile_store.dart';
 import 'package:ponto_terminal/features/activation/application/terminal_state.dart';
@@ -102,6 +103,25 @@ void main() {
       ),
     );
     expect(find.text('Não reconhecido. Tente de novo ou procure o RH.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('mesma pessoa dentro de 5 min: "Ponto já registrado" e pede para aguardar', (t) async {
+    await pump(
+      t,
+      PunchScreen(
+        state: ready,
+        rosterCount: 3,
+        engine: FaceEngineStatus.ready,
+        camera: (_) => const SizedBox.expand(),
+        embed: (_, _) async => syntheticVector(1),
+        recognize: (_) async => AlreadyRegistered('Maria S.', at),
+        now: () => at,
+        initialResult: AlreadyRegistered('Maria S.', at),
+      ),
+    );
+    expect(find.text('Ponto já registrado — Maria S. — ${hourMinute(at)}'), findsOneWidget);
+    expect(find.text('Aguarde alguns minutos para registrar de novo.'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 }

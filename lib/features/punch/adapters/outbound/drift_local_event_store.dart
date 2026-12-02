@@ -76,6 +76,17 @@ class DriftLocalEventStore implements LocalEventStore {
   }
 
   @override
+  Future<DateTime?> lastPunchAtOf(String personId) async {
+    final max = _db.punchEventsTable.occurredAtUtcMs.max();
+    final row = await (_db.selectOnly(_db.punchEventsTable)
+          ..addColumns([max])
+          ..where(_db.punchEventsTable.personId.equals(personId)))
+        .getSingleOrNull();
+    final ms = row?.read(max);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+  }
+
+  @override
   Future<LedgerReport> inspectLedger() async {
     final problems = <String>[];
     final seqRow = await (_db.select(_db.deviceSequenceTable)

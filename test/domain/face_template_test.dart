@@ -46,14 +46,14 @@ void main() {
     });
   });
 
-  group('antirrepetição de 60 s', () {
+  group('antirrepetição de 5 min', () {
     final t0 = DateTime.utc(2026, 12, 1, 11, 2);
     RecentPunch p(String id) => RecentPunch(personId: id, displayName: 'Pessoa', at: t0);
 
-    test('mesma pessoa antes de 60 s: devolve o último; depois de 60 s: libera', () {
+    test('mesma pessoa antes de 5 min: devolve o último; com 5 min: libera', () {
       final g = RepeatGuard()..remember(p('a'));
-      expect(g.recent('a', t0.add(const Duration(seconds: 59))), isNotNull);
-      expect(g.recent('a', t0.add(const Duration(seconds: 60))), isNull);
+      expect(g.recent('a', t0.add(const Duration(minutes: 4, seconds: 59))), isNotNull);
+      expect(g.recent('a', t0.add(const Duration(minutes: 5))), isNull);
       expect(g.recent('a', t0.add(const Duration(seconds: 10))), isNull, reason: 'esquecido depois de vencer');
     });
 

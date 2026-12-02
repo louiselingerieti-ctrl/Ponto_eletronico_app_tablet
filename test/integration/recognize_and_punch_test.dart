@@ -30,7 +30,7 @@ void main() {
     await store.commitStaging(mode: RosterMode.snapshot, expectedApplied: 0, rosterRevision: 43, scopeRevision: 3);
     cache = RosterCache(store);
     await cache.reload();
-    uc = RecognizeAndPunch(roster: cache, registerPunch: h.registerPunch(), provisioning: h.provisioning, now: () => h.now);
+    uc = RecognizeAndPunch(roster: cache, registerPunch: h.registerPunch(), provisioning: h.provisioning, ledger: h.events, now: () => h.now);
   });
   tearDown(() async {
     await db.close();
@@ -53,19 +53,54 @@ void main() {
     expect(jsonEncode(p), isNot(contains('template')));
   });
 
-  test('mesma pessoa em menos de 60 s não grava de novo; depois de 60 s grava', () async {
+  test('mesma pessoa a menos de 5 min → AlreadyRegistered e nada gravado; outra pessoa logo em seguida → registra', () async {
     final q = nearVector(syntheticVector(1), 7, similarity: .85);
     expect(await uc.afterLiveness(q), isA<PunchRegistered>());
-    h.now = h.now.add(const Duration(seconds: 30));
+    h.now = h.now.add(const Duration(minutes: 4));
     final again = await uc.afterLiveness(nearVector(syntheticVector(1), 8, similarity: .85));
     expect(again, isA<AlreadyRegistered>());
-    expect((again as AlreadyRegistered).at, h.now.subtract(const Duration(seconds: 30)), reason: 'mostra o último');
+    expect((again as AlreadyRegistered).at, h.now.subtract(const Duration(minutes: 4)), reason: 'mostra o último');
     expect(await payloads(), hasLength(1));
-    // Outra pessoa no meio não é afetada.
     expect(await uc.afterLiveness(nearVector(syntheticVector(3), 9, similarity: .85)), isA<PunchRegistered>());
-    h.now = h.now.add(const Duration(seconds: 31));
+    expect(await payloads(), hasLength(2));
+  });
+
+  test('livro local: lastPunchAtOf devolve o último ponto da pessoa e null para quem nunca bateu', () async {
+    expect(await h.events.lastPunchAtOf(syntheticEntry(1).personId), isNull);
+    expect(await uc.afterLiveness(nearVector(syntheticVector(1), 7, similarity: .85)), isA<PunchRegistered>());
+    final at = await h.events.lastPunchAtOf(syntheticEntry(1).personId);
+    expect(at, isNotNull);
+    expect(at!.isUtc, isTrue);
+    expect(await h.events.lastPunchAtOf(syntheticEntry(2).personId), isNull);
+  });
+
+  test('mesma pessoa 5 min depois → registra de novo', () async {
+    final q = nearVector(syntheticVector(1), 7, similarity: .85);
     expect(await uc.afterLiveness(q), isA<PunchRegistered>());
-    expect(await payloads(), hasLength(3));
+    h.now = h.now.add(const Duration(minutes: 5));
+    final later = RecognizeAndPunch(roster: cache, registerPunch: h.registerPunch(), provisioning: h.provisioning, ledger: h.events, now: () => h.now);
+    expect(await later.afterLiveness(q), isA<PunchRegistered>());
+    expect(await payloads(), hasLength(2));
+  });
+
+  test('depois de reiniciar o app (caso de uso novo, memória vazia), a trava continua pelo livro local', () async {
+    final q = nearVector(syntheticVector(1), 7, similarity: .85);
+    expect(await uc.afterLiveness(q), isA<PunchRegistered>());
+    h.now = h.now.add(const Duration(minutes: 2));
+    final restarted = RecognizeAndPunch(roster: cache, registerPunch: h.registerPunch(), provisioning: h.provisioning, ledger: h.events, now: () => h.now);
+    final out = await restarted.afterLiveness(nearVector(syntheticVector(1), 8, similarity: .85));
+    expect(out, isA<AlreadyRegistered>());
+    expect((out as AlreadyRegistered).displayName, 'Pessoa 1');
+    expect(await payloads(), hasLength(1));
+  });
+
+  test('relógio do tablet voltou 4 min depois de bater → ainda conta como recente', () async {
+    final q = nearVector(syntheticVector(1), 7, similarity: .85);
+    expect(await uc.afterLiveness(q), isA<PunchRegistered>());
+    h.now = h.now.subtract(const Duration(minutes: 4));
+    final restarted = RecognizeAndPunch(roster: cache, registerPunch: h.registerPunch(), provisioning: h.provisioning, ledger: h.events, now: () => h.now);
+    expect(await restarted.afterLiveness(q), isA<AlreadyRegistered>());
+    expect(await payloads(), hasLength(1));
   });
 
   test('abaixo do limiar: não reconhecido, nada gravado', () async {

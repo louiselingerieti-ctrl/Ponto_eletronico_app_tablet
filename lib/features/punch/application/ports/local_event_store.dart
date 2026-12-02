@@ -65,4 +65,8 @@ abstract interface class LocalEventStore {
 
   /// Verifica sequência contínua, contador coerente e cadeia de hashes.
   Future<LedgerReport> inspectLedger();
+
+  /// Horário (UTC) do último ponto da pessoa gravado neste terminal; null se nunca bateu.
+  /// Usado pela trava de repetição, que assim sobrevive a reinício do app.
+  Future<DateTime?> lastPunchAtOf(String personId);
 }

@@ -36,7 +36,7 @@ import 'face_terminal.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
-const appVersion = '0.4.0+9';
+const appVersion = '0.4.1+10';
 
 /// Origem da API (sem `/v1`). Em desenvolvimento:
 /// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).
@@ -171,7 +171,7 @@ Future<BootResult> bootTerminal({
         roster: roster,
         rosterSync: rosterSync,
         events: SendPendingEvents(api: eventsApi ?? http, auth: session, queue: queue, incidents: incidents, now: DateTime.now),
-        recognizer: RecognizeAndPunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, now: DateTime.now),
+        recognizer: RecognizeAndPunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
         session: session,
         incidents: incidents,
       );
