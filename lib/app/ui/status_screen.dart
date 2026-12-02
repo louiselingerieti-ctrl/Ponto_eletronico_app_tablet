@@ -30,7 +30,7 @@ class BlockedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = TerminalColors.of(context);
     final (icon, bg, fg, title, text, action, code) = switch (state) {
-      Blocked(reason: BlockedReason.suspended) => (Lucide.pause, c.orangeSoft, c.warn, 'Terminal suspenso', 'O RH suspendeu este tablet. Ele volta a funcionar sozinho quando for reativado no portal.', 'Procure o RH ou a administração.', null),
+      Blocked(reason: BlockedReason.suspended) => (Lucide.pause, c.warnSoft, c.warn, 'Terminal suspenso', 'O RH suspendeu este tablet. Ele volta a funcionar sozinho quando for reativado no portal.', 'Procure o RH ou a administração.', null),
       Blocked(reason: BlockedReason.scopeInactive) => (
           Lucide.pause,
           c.orangeSoft,
@@ -58,11 +58,14 @@ class BlockedScreen extends StatelessWidget {
     final l = TerminalLayout.of(context);
     final box = l.small ? 64.0 : 88.0;
     final gap = l.small ? 12.0 : 18.0;
-    return SafeArea(
-      child: Padding(
-        padding: l.page,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Brand(),
+    final badge = switch (state) {
+      Blocked(reason: BlockedReason.revoked) => const StatusBadge(tone: BadgeTone.error, label: 'Desativado', onDark: true),
+      Blocked() => const StatusBadge(tone: BadgeTone.warn, label: 'Suspenso', onDark: true),
+      _ => const StatusBadge(tone: BadgeTone.error, label: 'Manutenção', onDark: true),
+    };
+    return TerminalPage(
+      trailing: [badge],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             // Centraliza quando cabe; rola quando não cabe (celular deitado).
             child: LayoutBuilder(
@@ -95,7 +98,6 @@ class BlockedScreen extends StatelessWidget {
             ),
           ),
         ]),
-      ),
     );
   }
 }

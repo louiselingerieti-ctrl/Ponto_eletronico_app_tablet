@@ -2,22 +2,159 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// Marca no canto superior (protótipo aprovado).
+/// Logo da Casa do Futuro: o mesmo vetor do portal (public/brand-mark.svg,
+/// caixa 240×240), desenhado aqui para não depender de pacote de SVG.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 40});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(child: CustomPaint(size: Size.square(size), painter: _MarkPainter(TerminalColors.of(context))));
+}
+
+class _MarkPainter extends CustomPainter {
+  _MarkPainter(this.c);
+  final TerminalColors c;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 240);
+    canvas.drawCircle(const Offset(120, 120), 116, Paint()..color = c.markDisc);
+    Path poly(List<double> xy) {
+      final p = Path()..moveTo(xy[0], xy[1]);
+      for (var i = 2; i < xy.length; i += 2) {
+        p.lineTo(xy[i], xy[i + 1]);
+      }
+      return p..close();
+    }
+    canvas.drawPath(poly([88, 50, 153, 50, 153, 73, 90, 73, 90, 120, 153, 120, 153, 143, 69, 143, 69, 62]), Paint()..color = c.markInk);
+    canvas.drawPath(poly([71, 140, 92, 140, 71, 185]), Paint()..color = c.markFlag);
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => false;
+}
+
+/// Marca com nome (como no portal). `onDark`: sobre a faixa escura do topo.
 class Brand extends StatelessWidget {
-  const Brand({super.key});
+  const Brand({super.key, this.onDark = false});
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final c = TerminalColors.of(context);
+    final small = TerminalLayout.of(context).small;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 40, height: 40, decoration: BoxDecoration(color: c.orange, borderRadius: BorderRadius.circular(12))),
+      BrandMark(size: small ? 34 : 40),
       const SizedBox(width: 12),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Casa do Futuro', style: tText(20, weight: 700, color: c.ink)),
-        Text('Terminal de ponto', style: tText(14, color: c.sub)),
+      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text('Casa do Futuro', style: tText(small ? 15 : 17, weight: 800, color: onDark ? c.navText : c.ink, height: 1.2)),
+        Text('Terminal de ponto', style: tText(small ? 12 : 13, color: onDark ? c.navMuted : c.sub, height: 1.3)),
       ]),
     ]);
   }
+}
+
+/// Faixa escura do topo, na cor da barra lateral do portal: marca à esquerda e,
+/// à direita, o que identifica o tablet (situação, local).
+class TopBar extends StatelessWidget {
+  const TopBar({super.key, this.trailing = const []});
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    return ColoredBox(
+      color: c.nav,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: l.page.left, vertical: l.small ? 10 : 14),
+          child: Row(children: [
+            const Brand(onDark: true),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                for (final (i, w) in trailing.indexed) ...[if (i > 0) const SizedBox(width: 10), Flexible(child: w)],
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Página do terminal: faixa do topo + conteúdo com as margens da tela.
+class TerminalPage extends StatelessWidget {
+  const TerminalPage({super.key, required this.child, this.trailing = const []});
+  final Widget child;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = TerminalLayout.of(context);
+    final p = l.page;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TopBar(trailing: trailing),
+      Expanded(
+        child: SafeArea(
+          top: false,
+          child: Padding(padding: EdgeInsets.fromLTRB(p.left, l.small ? 16 : 28, p.right, p.bottom), child: child),
+        ),
+      ),
+    ]);
+  }
+}
+
+enum BadgeTone { neutral, success, warn, error, brand }
+
+/// Selo com bolinha (o Badge `dot` do portal): situação viva, como Conectado.
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({super.key, required this.tone, required this.label, this.onDark = false});
+  final BadgeTone tone;
+  final String label;
+
+  /// Sobre a faixa escura: fundo neutro escuro, bolinha na cor do tom.
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final (bg, fg) = switch (tone) {
+      BadgeTone.neutral => (c.paperMuted, c.sub),
+      BadgeTone.success => (c.successBg, c.success),
+      BadgeTone.warn => (c.warnSoft, c.warn),
+      BadgeTone.error => (c.errorSoft, c.error),
+      BadgeTone.brand => (c.orangeSoft, c.orangeStrong),
+    };
+    final dot = onDark
+        ? switch (tone) { BadgeTone.success => TerminalColors.dark.success, BadgeTone.warn => TerminalColors.dark.warn, BadgeTone.error => TerminalColors.dark.error, BadgeTone.brand => c.orange, BadgeTone.neutral => c.navMuted }
+        : fg;
+    final small = TerminalLayout.of(context).small;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: small ? 10 : 12, vertical: small ? 5 : 6),
+        decoration: BoxDecoration(color: onDark ? c.navActive : bg, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: tText(small ? 13 : 14, weight: 600, color: onDark ? c.navText : fg))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Rótulo pequeno em maiúsculas (os títulos de coluna e de seção do portal).
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(text.toUpperCase(), style: tText(TerminalLayout.of(context).small ? 12 : 13, weight: 700, color: TerminalColors.of(context).sub, spacing: 0.8));
 }
 
 enum Tone { info, warn, error, success }
@@ -39,7 +176,7 @@ class Notice extends StatelessWidget {
     final size = l.small ? 15.0 : 17.0;
     final (bg, fg, border) = switch (tone) {
       Tone.info => (c.paper, c.ink, c.line),
-      Tone.warn => (c.orangeSoft, c.warn, Colors.transparent),
+      Tone.warn => (c.warnSoft, c.warn, Colors.transparent),
       Tone.error => (c.errorSoft, c.error, Colors.transparent),
       Tone.success => (c.successBg, c.success, Colors.transparent),
     };

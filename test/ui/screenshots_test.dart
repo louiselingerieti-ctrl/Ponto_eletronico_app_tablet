@@ -44,7 +44,7 @@ final screens = <String, Widget Function()>{
 };
 
 Future<void> _loadFonts() async {
-  for (final (family, path) in [('PublicSans', 'assets/fonts/PublicSans-wght.ttf'), ('Lucide', 'assets/icons/lucide.ttf')]) {
+  for (final (family, path) in [('Manrope', 'assets/fonts/Manrope-wght.ttf'), ('Lucide', 'assets/icons/lucide.ttf')]) {
     final bytes = File(path).readAsBytesSync();
     await (FontLoader(family)..addFont(Future.value(ByteData.view(bytes.buffer)))).load();
   }

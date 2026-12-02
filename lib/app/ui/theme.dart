@@ -1,28 +1,43 @@
 import 'package:flutter/material.dart';
 
-/// Tokens da identidade Casa do Futuro, os MESMOS valores do app do
-/// colaborador (ponto_eletronico_app/mobile/lib/shared/theme/tokens.dart).
-/// Nenhuma cor literal fora deste arquivo.
+/// Tokens da identidade Casa do Futuro, os MESMOS valores do portal
+/// (ponto_eletronico_portal/src/styles/index.css), para o terminal ter a cara
+/// do portal novo. Nenhuma cor literal fora deste arquivo.
 @immutable
 class TerminalColors extends ThemeExtension<TerminalColors> {
   const TerminalColors({
     required this.bg,
     required this.paper,
+    required this.paperMuted,
     required this.ink,
     required this.sub,
     required this.line,
     required this.successBg,
     required this.success,
     required this.orangeSoft,
+    required this.orangeStrong,
     required this.warn,
+    required this.warnSoft,
     required this.error,
     required this.errorSoft,
+    required this.nav,
+    required this.navMuted,
+    required this.navActive,
   });
 
-  final Color bg, paper, ink, sub, line, successBg, success, orangeSoft, warn, error, errorSoft;
+  final Color bg, paper, paperMuted, ink, sub, line, successBg, success, orangeSoft, orangeStrong, warn, warnSoft, error, errorSoft;
+
+  /// Faixa escura do topo (a mesma cor da barra lateral do portal).
+  final Color nav, navMuted, navActive;
+  Color get navText => const Color(0xFFE6E6E6);
 
   Color get orange => const Color(0xFFF36B39);
-  Color get onOrange => const Color(0xFF251B15);
+  Color get onOrange => const Color(0xFF1A1A1A);
+
+  /// Cores do desenho da marca (vetor do logo, iguais em qualquer tema).
+  Color get markDisc => const Color(0xFFFF5A1F);
+  Color get markInk => const Color(0xFF111214);
+  Color get markFlag => const Color(0xFFFFFFFF);
 
   /// Fundo da câmera e texto/faixa por cima dela (iguais nos dois temas).
   Color get camera => const Color(0xFF0D0E0E);
@@ -30,31 +45,43 @@ class TerminalColors extends ThemeExtension<TerminalColors> {
   Color get cameraScrim => const Color(0xA6000000);
 
   static const light = TerminalColors(
-    bg: Color(0xFFF4F5F6),
+    bg: Color(0xFFF4F5F7),
     paper: Color(0xFFFFFFFF),
-    ink: Color(0xFF252624),
-    sub: Color(0xFF646B68),
-    line: Color(0xFFE6E9E7),
-    successBg: Color(0xFFEAF4EE),
-    success: Color(0xFF28633C),
-    orangeSoft: Color(0xFFFFF0E9),
-    warn: Color(0xFF875017),
-    error: Color(0xFFB3261E),
-    errorSoft: Color(0xFFFCEDEA),
+    paperMuted: Color(0xFFF1F2F4),
+    ink: Color(0xFF1F2125),
+    sub: Color(0xFF5B6070),
+    line: Color(0xFFE3E5EA),
+    successBg: Color(0xFFE6F4EC),
+    success: Color(0xFF1E6B47),
+    orangeSoft: Color(0xFFFDEEE7),
+    orangeStrong: Color(0xFFB3401A),
+    warn: Color(0xFF8A5A00),
+    warnSoft: Color(0xFFFDF3D8),
+    error: Color(0xFFB42318),
+    errorSoft: Color(0xFFFDECEA),
+    nav: Color(0xFF232323),
+    navMuted: Color(0xFFA3A3A3),
+    navActive: Color(0xFF353535),
   );
 
   static const dark = TerminalColors(
-    bg: Color(0xFF171918),
-    paper: Color(0xFF232624),
-    ink: Color(0xFFF4F5F2),
-    sub: Color(0xFFB2BCB6),
-    line: Color(0xFF3B423D),
-    successBg: Color(0xFF243C2D),
-    success: Color(0xFF9FDBAC),
-    orangeSoft: Color(0xFF412C22),
-    warn: Color(0xFFF4C58C),
-    error: Color(0xFFFF9C86),
-    errorSoft: Color(0xFF3E2420),
+    bg: Color(0xFF141518),
+    paper: Color(0xFF1D1F23),
+    paperMuted: Color(0xFF25282D),
+    ink: Color(0xFFECEEF2),
+    sub: Color(0xFFA4A9B5),
+    line: Color(0xFF33363D),
+    successBg: Color(0xFF16301F),
+    success: Color(0xFF6FD39F),
+    orangeSoft: Color(0xFF3A2219),
+    orangeStrong: Color(0xFFFF9A73),
+    warn: Color(0xFFF2C45A),
+    warnSoft: Color(0xFF33290F),
+    error: Color(0xFFFF8A80),
+    errorSoft: Color(0xFF3A1714),
+    nav: Color(0xFF18191B),
+    navMuted: Color(0xFF9A9A9A),
+    navActive: Color(0xFF2C2D30),
   );
 
   static TerminalColors of(BuildContext context) => Theme.of(context).extension<TerminalColors>()!;
@@ -66,12 +93,12 @@ class TerminalColors extends ThemeExtension<TerminalColors> {
   TerminalColors lerp(ThemeExtension<TerminalColors>? other, double t) => other is TerminalColors && t >= .5 ? other : this;
 }
 
-const terminalFont = 'PublicSans';
+const terminalFont = 'Manrope';
 
 TextStyle tText(double size, {double weight = 400, Color? color, double? height, double? spacing, List<FontFeature>? features}) => TextStyle(
       fontFamily: terminalFont,
       fontSize: size,
-      fontWeight: weight >= 700 ? FontWeight.w700 : weight >= 600 ? FontWeight.w600 : FontWeight.w400,
+      fontWeight: weight >= 800 ? FontWeight.w800 : weight >= 700 ? FontWeight.w700 : weight >= 600 ? FontWeight.w600 : weight >= 500 ? FontWeight.w500 : FontWeight.w400,
       fontVariations: [FontVariation('wght', weight)],
       color: color,
       height: height,
@@ -81,7 +108,7 @@ TextStyle tText(double size, {double weight = 400, Color? color, double? height,
 
 /// Medidas do protótipo aprovado (tablet deitado, toque com o dedo).
 abstract final class TerminalSize {
-  static const radiusSurface = 20.0;
+  static const radiusSurface = 16.0;
   static const radiusButton = 14.0;
   static const radiusField = 12.0;
   static const button = 64.0;
