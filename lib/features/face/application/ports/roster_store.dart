@@ -8,6 +8,9 @@ abstract interface class RosterStore {
   /// Base ativa (o que o reconhecimento usa).
   Future<List<RosterEntry>> entries();
 
+  /// Códigos ativos (quem não tem rosto aqui).
+  Future<List<CodeEntry>> codes();
+
   Future<void> clearStaging();
 
   /// Acrescenta ao staging, na ordem recebida.
@@ -21,7 +24,7 @@ abstract interface class RosterStore {
   /// Lança [RosterConflict] se a base mudou no meio (nada é alterado).
   Future<void> commitStaging({required RosterMode mode, required int expectedApplied, required int rosterRevision, required int scopeRevision});
 
-  /// Apaga a base ativa e o staging (revisão aplicada volta a 0). Usado quando
+  /// Apaga a base ativa (rostos e códigos) e o staging (revisão aplicada volta a 0). Usado quando
   /// o escopo do terminal mudou: os rostos antigos não valem mais aqui.
   Future<void> discard();
 

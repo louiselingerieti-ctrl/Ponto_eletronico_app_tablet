@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:face_engine/core.dart';
 
@@ -21,6 +24,7 @@ class RosterCache {
   final _listeners = <void Function()>[];
 
   List<RosterEntry> _entries = const [];
+  List<CodeEntry> _codes = const [];
   Map<String, RosterEntry> _byCredential = const {};
   Gallery _gallery = Gallery();
   int _revision = 0;
@@ -31,12 +35,34 @@ class RosterCache {
   bool get isEmpty => _entries.isEmpty;
   RosterEntry? byCredential(String credentialId) => _byCredential[credentialId];
 
+  static final _sixDigits = RegExp(r'^[0-9]{6}$');
+
+  /// Código digitado → quem é, conferindo `sha256(salt + código)` de cada
+  /// código ativo. O que foi digitado não é guardado.
+  CodeEntry? codeFor(String typed) {
+    if (!_sixDigits.hasMatch(typed)) return null;
+    for (final c in _codes) {
+      if (_equalHex(sha256.convert(utf8.encode(c.salt + typed)).toString(), c.codeSha256)) return c;
+    }
+    return null;
+  }
+
+  static bool _equalHex(String a, String b) {
+    if (a.length != b.length) return false;
+    var d = 0;
+    for (var i = 0; i < a.length; i++) {
+      d |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return d == 0;
+  }
+
   void addListener(void Function() l) => _listeners.add(l);
   void removeListener(void Function() l) => _listeners.remove(l);
 
   Future<void> reload() async {
     final st = await _store.state();
     final entries = await _store.entries();
+    _codes = List.unmodifiable(await _store.codes());
     _entries = List.unmodifiable(entries);
     _byCredential = {for (final e in entries) e.credentialId: e};
     _gallery = galleryOf(entries);
@@ -181,6 +207,21 @@ class RosterSync {
 
   RosterChange _validated(DeviceProvisioning device, RosterManifest m, RosterItemDto item) {
     switch (item) {
+      case RosterRevokeCodeDto():
+        return RevokeCode(revision: item.revision, codeId: item.codeId, version: item.version);
+      case RosterUpsertCodeDto():
+        if (!device.companyIds.contains(item.companyId)) throw const _InvalidPackage('item_company');
+        return UpsertCode(CodeEntry(
+          codeId: item.codeId,
+          version: item.version,
+          personId: item.personId,
+          employmentLinkId: item.employmentLinkId,
+          companyId: item.companyId,
+          displayName: item.displayName,
+          salt: item.salt,
+          codeSha256: item.codeSha256,
+          revision: item.revision,
+        ));
       case RosterRevokeDto():
         return RevokeCredential(revision: item.revision, credentialId: item.credentialId, version: item.version);
       case RosterUpsertDto():

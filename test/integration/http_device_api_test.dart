@@ -201,7 +201,11 @@ void main() {
       expect(page.items.last, isA<RosterRevokeDto>().having((u) => u.credentialId, 'credentialId', 'c0'));
       expect(page.nextCursor, isNull);
       await api.rosterApplied('tok', 43);
-      expect(queries.take(3), [<String, String>{}, {'sinceRevision': '40'}, {'sinceRevision': '0', 'rosterRevision': '43', 'limit': '100'}]);
+      expect(queries.take(3), [
+        {'features': 'codes'},
+        {'sinceRevision': '40', 'features': 'codes'},
+        {'sinceRevision': '0', 'rosterRevision': '43', 'limit': '100', 'features': 'codes'},
+      ]);
       expect(received.last.body, {'rosterRevision': 43});
       // 204 sem corpo também é sucesso (qualquer 2xx).
       respond = (req) async {
@@ -209,6 +213,37 @@ void main() {
         await req.response.close();
       };
       await api.rosterApplied('tok', 44);
+    });
+
+    test('roster: UPSERT_CODE e REVOKE_CODE viram DTOs de código', () async {
+      respond = json(200, {
+        'items': [
+          {'op': 'UPSERT_CODE', 'revision': 41, 'codeId': 'k1', 'version': 2, 'personId': 'p', 'employmentLinkId': 'l', 'companyId': 'co', 'displayName': 'Maria S.', 'salt': '0123456789abcdef0123456789abcdef', 'codeSha256': 'a' * 64},
+          {'op': 'REVOKE_CODE', 'revision': 42, 'codeId': 'k0', 'version': 1},
+        ],
+        'page': {'nextCursor': null},
+      });
+      final page = await api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43);
+      expect(page.items.first, isA<RosterUpsertCodeDto>().having((u) => u.codeId, 'codeId', 'k1').having((u) => u.salt, 'salt', '0123456789abcdef0123456789abcdef').having((u) => u.codeSha256, 'codeSha256', 'a' * 64));
+      expect(page.items.last, isA<RosterRevokeCodeDto>().having((u) => u.codeId, 'codeId', 'k0').having((u) => u.version, 'version', 1));
+    });
+
+    test('roster: parse de op desconhecido continua erro de contrato', () async {
+      respond = json(200, {
+        'items': [{'op': 'UPSERT_PIN', 'revision': 41}],
+        'page': {'nextCursor': null},
+      });
+      await expectLater(api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43), throwsA(isA<DeviceApiFailure>().having((f) => f.code, 'code', 'invalid_response:op')));
+    });
+
+    test('roster: UPSERT_CODE com hash malformado é erro de contrato', () async {
+      respond = json(200, {
+        'items': [
+          {'op': 'UPSERT_CODE', 'revision': 41, 'codeId': 'k1', 'version': 2, 'personId': 'p', 'employmentLinkId': 'l', 'companyId': 'co', 'displayName': 'Maria S.', 'salt': 'xyz', 'codeSha256': 'abc'},
+        ],
+        'page': {'nextCursor': null},
+      });
+      await expectLater(api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43), throwsA(isA<DeviceApiFailure>()));
     });
   });
 }

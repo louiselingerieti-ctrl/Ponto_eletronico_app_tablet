@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:face_engine/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_api.dart';
@@ -71,6 +74,24 @@ RosterUpsertDto upsert(int n, {required int revision, int version = 1, String mo
 }
 
 RosterRevokeDto revoke(int n, {required int revision, int version = 1}) => RosterRevokeDto(revision: revision, credentialId: uuid(7000, n), version: version);
+
+/// Código sintético (nunca de pessoa real). salt fixo por n.
+RosterUpsertCodeDto upsertCode(int n, {required int revision, int version = 1, String code = '123456', String companyId = companyA1}) {
+  final salt = n.toRadixString(16).padLeft(32, '0');
+  return RosterUpsertCodeDto(
+    revision: revision,
+    codeId: uuid(8000, n),
+    version: version,
+    personId: '00000000-0000-4000-8000-${n.toString().padLeft(12, '0')}',
+    employmentLinkId: '00000000-0000-4000-9000-${n.toString().padLeft(12, '0')}',
+    companyId: companyId,
+    displayName: 'Pessoa $n',
+    salt: salt,
+    codeSha256: sha256.convert(utf8.encode(salt + code)).toString(),
+  );
+}
+
+RosterRevokeCodeDto revokeCode(int n, {required int revision, int version = 1}) => RosterRevokeCodeDto(revision: revision, codeId: uuid(8000, n), version: version);
 
 void main() {
   late TempStorage s;
@@ -265,5 +286,61 @@ void main() {
     await expectLater(store.commitStaging(mode: RosterMode.snapshot, expectedApplied: 9, rosterRevision: 11, scopeRevision: 3), throwsA(isA<Object>()));
     expect((await store.entries()), hasLength(3));
     expect((await store.state()).appliedRevision, 10);
+  });
+
+  group('códigos', () {
+    test('snapshot com UPSERT_CODE → codeFor("123456") acha a pessoa; outro código → null', () async {
+      api.manifests[0] = manifest(revision: 6, count: 2);
+      api.pages[0] = [RosterPage(items: [upsert(1, revision: 5), upsertCode(2, revision: 6)], nextCursor: null)];
+      expect(await sync.run(), RosterSyncOutcome.applied);
+      expect(cache.entries.map((e) => e.displayName), ['Pessoa 1'], reason: 'código não entra na galeria de rostos');
+      final hit = cache.codeFor('123456');
+      expect(hit?.displayName, 'Pessoa 2');
+      expect(hit?.codeId, uuid(8000, 2));
+      expect(hit?.version, 1);
+      expect(cache.codeFor('123457'), isNull);
+      expect(cache.codeFor('12345'), isNull);
+      expect(cache.codeFor('abcdef'), isNull);
+    });
+
+    test('REVOKE_CODE no delta → codeFor null', () async {
+      api.manifests[0] = manifest(revision: 6, count: 1);
+      api.pages[0] = [RosterPage(items: [upsertCode(2, revision: 6)], nextCursor: null)];
+      expect(await sync.run(), RosterSyncOutcome.applied);
+      expect(cache.codeFor('123456'), isNotNull);
+      api.manifests[6] = manifest(revision: 8, base: 6, count: 2);
+      api.pages[6] = [RosterPage(items: [upsert(2, revision: 7), revokeCode(2, revision: 8)], nextCursor: null)];
+      expect(await sync.run(), RosterSyncOutcome.applied);
+      expect(cache.codeFor('123456'), isNull);
+      expect(await store.codes(), isEmpty);
+      expect(await staged(), 0);
+    });
+
+    test('código trocado (versão 2) substitui o anterior; REVOKE da versão 1 não apaga a 2', () async {
+      api.manifests[0] = manifest(revision: 6, count: 1);
+      api.pages[0] = [RosterPage(items: [upsertCode(2, revision: 6)], nextCursor: null)];
+      await sync.run();
+      api.manifests[6] = manifest(revision: 8, base: 6, count: 2);
+      api.pages[6] = [RosterPage(items: [upsertCode(2, revision: 7, version: 2, code: '654321'), revokeCode(2, revision: 8, version: 1)], nextCursor: null)];
+      expect(await sync.run(), RosterSyncOutcome.applied);
+      expect(cache.codeFor('123456'), isNull);
+      expect(cache.codeFor('654321')?.version, 2);
+    });
+
+    test('código de companhia fora do escopo invalida o pacote', () async {
+      api.manifests[0] = manifest(revision: 6, count: 1);
+      api.pages[0] = [RosterPage(items: [upsertCode(2, revision: 6, companyId: companyA2)], nextCursor: null)];
+      expect(await sync.run(), RosterSyncOutcome.invalid);
+      expect(await store.codes(), isEmpty);
+    });
+
+    test('discard apaga os códigos também', () async {
+      api.manifests[0] = manifest(revision: 6, count: 1);
+      api.pages[0] = [RosterPage(items: [upsertCode(2, revision: 6)], nextCursor: null)];
+      await sync.run();
+      await store.discard();
+      await cache.reload();
+      expect(cache.codeFor('123456'), isNull);
+    });
   });
 }
