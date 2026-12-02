@@ -152,6 +152,9 @@ class MainActivity : FlutterActivity() {
         // Pilha Java só se for do mesmo fechamento (gravada até 1 min antes do registro do Android).
         val javaAt = javaCrash?.lineSequence()?.first()?.toLongOrNull()
         val sameCrash = javaAt != null && last.timestamp - javaAt in 0..60_000
+        // Etapa do motor facial em andamento quando o processo morreu (face_engine).
+        val stepFile = File(filesDir, STEP_FILE)
+        val step = if (stepFile.exists()) stepFile.readText().take(200) else null
         return mapOf(
             "atMs" to last.timestamp,
             "reason" to reason,
@@ -160,7 +163,41 @@ class MainActivity : FlutterActivity() {
             "pssKb" to last.pss,
             "rssKb" to last.rss,
             "javaStack" to if (sameCrash) javaCrash else null,
+            "engineStep" to step,
+            "nativeTrace" to if (last.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) nativeTraceSummary(last) else null,
         )
+    }
+
+    /**
+     * Linhas legíveis do relatório de aborto nativo (tombstone, Android 12+). O
+     * relatório vem em protobuf: em vez de decodificar tudo, pega os trechos de
+     * texto que identificam a falha (mensagem de aborto, bibliotecas .so e funções
+     * da pilha). Registradores e memória (binários) ficam de fora.
+     */
+    private fun nativeTraceSummary(info: ApplicationExitInfo): String? {
+        val bytes = try {
+            info.traceInputStream?.use { it.readBytes() } ?: return null
+        } catch (_: Throwable) {
+            return null
+        }
+        val runs = mutableListOf<String>()
+        val current = StringBuilder()
+        for (b in bytes) {
+            val c = b.toInt() and 0xff
+            if (c in 0x20..0x7e) {
+                current.append(c.toChar())
+            } else {
+                if (current.length >= 6) runs.add(current.toString())
+                current.setLength(0)
+            }
+        }
+        if (current.length >= 6) runs.add(current.toString())
+        val interesting = runs.filter { r ->
+            r.contains(".so") || r.contains("abort", ignoreCase = true) || r.contains("Abort message", ignoreCase = true) ||
+                r.contains("onnx", ignoreCase = true) || r.contains("ort::") || r.contains("Ort") || r.contains("terminate") ||
+                r.contains("exception", ignoreCase = true) || r.contains("FORTIFY") || r.contains("JNI") || r.contains("signal")
+        }.distinct()
+        return interesting.take(30).joinToString("\n").take(3000)
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -229,6 +266,8 @@ class MainActivity : FlutterActivity() {
         const val KEY_CHANNEL = "br.com.ponto.terminal/device_key"
         const val DIAGNOSTICS_CHANNEL = "br.com.ponto.terminal/diagnostics"
         const val CRASH_FILE = "last_crash.txt"
+        /** Gravado pelo plugin face_engine (FaceEnginePlugin.STEP_FILE). */
+        const val STEP_FILE = "face_engine_step.txt"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "ponto.device_key.v1"
     }

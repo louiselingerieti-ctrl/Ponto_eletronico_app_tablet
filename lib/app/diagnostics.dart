@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 /// mostra o motivo na tela para alguém fotografar e repassar.
 /// Nada de imagem, rosto ou dado de pessoa: só o motivo e a pilha do erro.
 class LastExit {
-  const LastExit({required this.at, required this.reason, this.description, this.status, this.pssKb, this.javaStack});
+  const LastExit({required this.at, required this.reason, this.description, this.status, this.pssKb, this.javaStack, this.engineStep, this.nativeTrace});
 
   final DateTime at;
 
@@ -20,12 +20,20 @@ class LastExit {
   final int? pssKb;
   final String? javaStack;
 
+  /// Etapa do motor facial em andamento quando o app morreu (ex.: "embed em andamento").
+  final String? engineStep;
+
+  /// Trechos legíveis do relatório de aborto nativo (bibliotecas e funções), Android 12+.
+  final String? nativeTrace;
+
   /// Texto do aviso, curto o bastante para uma foto da tela.
   String get summary {
     final lines = <String>[
       'Motivo: $reason${status != null && status != 0 ? ' (status $status)' : ''}',
       if (description != null && description!.isNotEmpty) 'Detalhe: $description',
       if (pssKb != null && pssKb! > 0) 'Memória em uso: ${(pssKb! / 1024).round()} MB',
+      if (engineStep != null && engineStep!.isNotEmpty) 'Etapa do motor facial: ${engineStep!.replaceFirst(RegExp(r'^\d+ '), '')}',
+      if (nativeTrace != null && nativeTrace!.isNotEmpty) ...nativeTrace!.split('\n').take(15),
       if (javaStack != null) ...javaStack!.split('\n').skip(2).where((l) => l.trim().isNotEmpty).take(12),
     ];
     return lines.join('\n');
@@ -51,6 +59,8 @@ class Diagnostics {
         status: m['status'] as int?,
         pssKb: m['pssKb'] as int?,
         javaStack: m['javaStack'] as String?,
+        engineStep: m['engineStep'] as String?,
+        nativeTrace: m['nativeTrace'] as String?,
       );
     } catch (_) {
       return null;

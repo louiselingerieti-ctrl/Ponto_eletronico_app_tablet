@@ -50,8 +50,26 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         worker.execute { closeAll() }
     }
 
+    /**
+     * Rastro da etapa em andamento, num arquivo privado do app (filesDir/face_engine_step.txt).
+     * Se o processo morrer dentro do código nativo, o app mostra na abertura seguinte
+     * em qual chamada parou. Só o nome da chamada e a hora: nenhum dado de imagem.
+     * A detecção (vários quadros por segundo) só é anotada quando muda de etapa.
+     */
+    private var lastStep: String? = null
+
+    private fun step(text: String) {
+        if (text == lastStep) return
+        lastStep = text
+        try {
+            java.io.File(context.filesDir, STEP_FILE).writeText("${System.currentTimeMillis()} $text")
+        } catch (_: Throwable) {
+        }
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         worker.execute {
+            step("${call.method} em andamento")
             try {
                 val value: Any? = when (call.method) {
                     "load" -> load(call.argument<String>("asset") ?: error("asset ausente"))
@@ -61,11 +79,14 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     "close" -> { closeAll(); null }
                     else -> { main.post { result.notImplemented() }; return@execute }
                 }
+                // detect não marca "ok" (seria uma gravação por quadro); as demais marcam.
+                if (call.method != "detect") step("${call.method} ok")
                 main.post { result.success(value) }
             } catch (e: Throwable) {
                 // Throwable, não só Exception: falta de memória (OutOfMemoryError) ou erro do
                 // ONNX Runtime aqui derrubaria o app inteiro. Vira erro para o Dart, que mostra
                 // "Tente de novo". Só o tipo e a mensagem; nunca dados da imagem.
+                step("${call.method} falhou: ${e.javaClass.simpleName}")
                 main.post { result.error("FACE_ENGINE", "${e.javaClass.simpleName}: ${e.message}", null) }
             }
         }
@@ -76,18 +97,28 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         detector?.close(); detector = null
     }
 
-    private fun open(asset: String): OrtSession {
+    private fun open(asset: String, conservative: Boolean = false): OrtSession {
         val bytes = context.assets.open(assets.getAssetFilePathByName(asset)).use { it.readBytes() }
         val opts = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            if (conservative) {
+                // SFace: um aparelho de teste abortou (SIGABRT, crash nativo) ao rodar o modelo.
+                // Otimização básica e uma thread evitam os kernels fundidos e o pool de
+                // threads do ONNX Runtime, as causas mais comuns desse aborto em ARM. O vetor
+                // é o mesmo (só muda como o grafo é executado); 1 rosto por vez é rápido assim.
+                setIntraOpNumThreads(1)
+                setInterOpNumThreads(1)
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
+            } else {
+                setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            }
         }
         return env.createSession(bytes, opts)
     }
 
     private fun load(asset: String): Map<String, Any> {
         session?.close()
-        val s = open(asset)
+        val s = open(asset, conservative = true)
         session = s
         // SFace oficial: entrada "data" (1×3×112×112), saída "fc1" (1×128), conferido no ONNX Runtime.
         inputName = if ("data" in s.inputNames) "data" else s.inputNames.first()
@@ -274,6 +305,8 @@ class FaceEnginePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private companion object {
         const val SIZE = 112
         const val DET = 640
+        /** Lido pela MainActivity do app no aviso de fechamento anormal. */
+        const val STEP_FILE = "face_engine_step.txt"
         val STRIDES = intArrayOf(8, 16, 32)
         val OUTPUTS = listOf("cls_8", "cls_16", "cls_32", "obj_8", "obj_16", "obj_32", "bbox_8", "bbox_16", "bbox_32", "kps_8", "kps_16", "kps_32")
     }
