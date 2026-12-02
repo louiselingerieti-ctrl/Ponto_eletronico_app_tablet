@@ -1,6 +1,6 @@
 import 'face_policy.dart';
 
-/// Último ponto gravado de uma pessoa neste terminal (só em memória).
+/// Último ponto gravado de uma pessoa neste terminal (em memória; o livro local cobre o reinício).
 class RecentPunch {
   const RecentPunch({required this.personId, required this.displayName, required this.at});
   final String personId;
@@ -12,7 +12,7 @@ class RecentPunch {
 /// não grava outro ponto; a tela só mostra o último.
 ///
 /// Usa a diferença absoluta: se o relógio do tablet voltar muito, a pessoa não
-/// fica presa (o servidor ainda recusa ponto a menos de 60 s).
+/// fica presa (o servidor ainda recusa ponto do terminal a menos de 5 min).
 class RepeatGuard {
   RepeatGuard({this.window = FacePolicy.repeatWindow});
   final Duration window;

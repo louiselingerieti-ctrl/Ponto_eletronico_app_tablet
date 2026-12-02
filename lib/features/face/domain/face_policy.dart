@@ -14,7 +14,7 @@ abstract final class FacePolicy {
   static const margin = 0.05;
 
   /// Mesma pessoa reconhecida de novo neste intervalo: não grava outro ponto.
-  static const repeatWindow = Duration(seconds: 60);
+  static const repeatWindow = Duration(minutes: 5);
 
   /// Sincronização periódica do roster.
   static const rosterInterval = Duration(minutes: 5);

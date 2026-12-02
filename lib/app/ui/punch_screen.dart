@@ -251,7 +251,7 @@ class _PunchScreenState extends State<PunchScreen> {
                 Icon(result is PunchRegistered || result is AlreadyRegistered ? Lucide.circleCheck : Lucide.triangleAlert, size: 32, color: switch (result) { PunchRegistered() => c.success, AlreadyRegistered() => c.ink, _ => c.error }),
                 const SizedBox(height: 10),
                 Text(outcomeText(result), style: tText(l.small ? 20 : 24, weight: 700, height: 1.3, color: switch (result) { PunchRegistered() => c.success, AlreadyRegistered() => c.ink, _ => c.error })),
-                if (result is AlreadyRegistered) ...[const SizedBox(height: 6), Text('Não é preciso registrar de novo agora.', style: tText(16, color: c.sub))],
+                if (result is AlreadyRegistered) ...[const SizedBox(height: 6), Text('Aguarde alguns minutos para registrar de novo.', style: tText(16, color: c.sub))],
               ]),
             ),
           );

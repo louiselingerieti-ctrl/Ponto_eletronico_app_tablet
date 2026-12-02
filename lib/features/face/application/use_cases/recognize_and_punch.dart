@@ -1,6 +1,7 @@
 import 'package:face_engine/core.dart';
 
 import '../../../provisioning/application/ports/provisioning_store.dart';
+import '../../../punch/application/ports/local_event_store.dart';
 import '../../../punch/application/use_cases/register_punch.dart';
 import '../../../punch/domain/punch_event.dart';
 import '../../domain/face_policy.dart';
@@ -18,7 +19,7 @@ final class PunchRegistered extends RecognitionOutcome {
   final DateTime at;
 }
 
-/// Mesma pessoa há menos de 60 s: nada gravado, mostra o último.
+/// Mesma pessoa há menos de 5 min: nada gravado, mostra o último.
 final class AlreadyRegistered extends RecognitionOutcome {
   const AlreadyRegistered(this.displayName, this.at);
   final String displayName;
@@ -43,17 +44,22 @@ class RecognizeAndPunch {
     required RosterCache roster,
     required RegisterPunch registerPunch,
     required ProvisioningStore provisioning,
+    required LocalEventStore ledger,
     required DateTime Function() now,
     RepeatGuard? repeatGuard,
   })  : _roster = roster,
         _register = registerPunch,
         _provisioning = provisioning,
+        _ledger = ledger,
         _now = now,
         _guard = repeatGuard ?? RepeatGuard();
 
   final RosterCache _roster;
   final RegisterPunch _register;
   final ProvisioningStore _provisioning;
+  /// Livro local: a trava de repetição consulta o último ponto da pessoa aqui quando
+  /// a memória não tem (app reiniciado), para não gravar um ponto sem querer.
+  final LocalEventStore _ledger;
   final DateTime Function() _now;
   final RepeatGuard _guard;
 
@@ -67,6 +73,8 @@ class RecognizeAndPunch {
     final now = _now();
     final recent = _guard.recent(entry.personId, now);
     if (recent != null) return AlreadyRegistered(recent.displayName, recent.at);
+    final last = await _ledger.punchNear(entry.personId, around: now, window: FacePolicy.repeatWindow);
+    if (last != null) return AlreadyRegistered(entry.displayName, last.toLocal());
 
     final device = await _provisioning.load();
     if (device == null) return const PunchNotRecorded(PunchRefused(PunchRefusal.notProvisioned));
