@@ -66,7 +66,10 @@ abstract interface class LocalEventStore {
   /// Verifica sequência contínua, contador coerente e cadeia de hashes.
   Future<LedgerReport> inspectLedger();
 
-  /// Horário (UTC) do último ponto da pessoa gravado neste terminal; null se nunca bateu.
-  /// Usado pela trava de repetição, que assim sobrevive a reinício do app.
-  Future<DateTime?> lastPunchAtOf(String personId);
+  /// Horário (UTC) do ponto mais recente da pessoa gravado neste terminal com
+  /// |horário − [around]| < [window]; null se não houver. Mesma regra do servidor
+  /// (qualquer ponto dentro da janela, não só o maior horário), então um ponto
+  /// carimbado com o relógio errado não desliga a trava. Usado pela trava de
+  /// repetição, que assim sobrevive a reinício do app.
+  Future<DateTime?> punchNear(String personId, {required DateTime around, required Duration window});
 }

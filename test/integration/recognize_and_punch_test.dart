@@ -65,13 +65,45 @@ void main() {
     expect(await payloads(), hasLength(2));
   });
 
-  test('livro local: lastPunchAtOf devolve o último ponto da pessoa e null para quem nunca bateu', () async {
-    expect(await h.events.lastPunchAtOf(syntheticEntry(1).personId), isNull);
+  /// Avança o relógio do caso de uso e o do tablet (que carimba o ponto) juntos.
+  void setClock(DateTime t) {
+    h.now = t;
+    h.signals.wallUtc = t;
+  }
+
+  test('livro local: punchNear devolve o ponto da pessoa dentro de ±janela (o mais recente) e null fora', () async {
+    final t0 = h.now;
+    const w = Duration(minutes: 5);
+    final a = syntheticEntry(1).personId, b = syntheticEntry(2).personId;
+    expect(await h.events.punchNear(a, around: t0, window: w), isNull);
+    setClock(t0);
     expect(await uc.afterLiveness(nearVector(syntheticVector(1), 7, similarity: .85)), isA<PunchRegistered>());
-    final at = await h.events.lastPunchAtOf(syntheticEntry(1).personId);
-    expect(at, isNotNull);
-    expect(at!.isUtc, isTrue);
-    expect(await h.events.lastPunchAtOf(syntheticEntry(2).personId), isNull);
+    setClock(t0.add(const Duration(minutes: 10)));
+    expect(await uc.afterLiveness(nearVector(syntheticVector(1), 8, similarity: .85)), isA<PunchRegistered>());
+    expect(await uc.afterLiveness(nearVector(syntheticVector(2), 9, similarity: .85)), isA<PunchRegistered>());
+    final near10 = await h.events.punchNear(a, around: t0.add(const Duration(minutes: 12)), window: w);
+    expect(near10, t0.add(const Duration(minutes: 10)));
+    expect(near10!.isUtc, isTrue);
+    expect(await h.events.punchNear(a, around: t0.add(const Duration(minutes: 3)), window: w), t0);
+    expect(await h.events.punchNear(a, around: t0.add(const Duration(minutes: 5)), window: w), isNull, reason: 'os dois a exatamente 5 min: limite exclusivo');
+    expect(await h.events.punchNear(a, around: t0.add(const Duration(minutes: 5)), window: const Duration(minutes: 6)), t0.add(const Duration(minutes: 10)), reason: 'dois na janela: o mais recente');
+    expect(await h.events.punchNear(a, around: t0.add(const Duration(minutes: 30)), window: w), isNull);
+    expect(await h.events.punchNear(syntheticEntry(3).personId, around: t0, window: w), isNull);
+    expect(await h.events.punchNear(b, around: t0, window: w), isNull);
+  });
+
+  test('relógio adiantou uma vez (ponto no "futuro") e voltou: depois de reiniciar, a trava ainda vale para o ponto real', () async {
+    final t0 = h.now;
+    setClock(t0.add(const Duration(minutes: 10)));
+    expect(await uc.afterLiveness(nearVector(syntheticVector(1), 7, similarity: .85)), isA<PunchRegistered>());
+    setClock(t0);
+    expect(await uc.afterLiveness(nearVector(syntheticVector(1), 8, similarity: .85)), isA<PunchRegistered>());
+    setClock(t0.add(const Duration(minutes: 1)));
+    final restarted = RecognizeAndPunch(roster: cache, registerPunch: h.registerPunch(), provisioning: h.provisioning, ledger: h.events, now: () => h.now);
+    final out = await restarted.afterLiveness(nearVector(syntheticVector(1), 9, similarity: .85));
+    expect(out, isA<AlreadyRegistered>());
+    expect((out as AlreadyRegistered).at, t0.toLocal());
+    expect(await payloads(), hasLength(2));
   });
 
   test('mesma pessoa 5 min depois → registra de novo', () async {

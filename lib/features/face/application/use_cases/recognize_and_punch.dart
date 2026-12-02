@@ -73,8 +73,8 @@ class RecognizeAndPunch {
     final now = _now();
     final recent = _guard.recent(entry.personId, now);
     if (recent != null) return AlreadyRegistered(recent.displayName, recent.at);
-    final last = await _ledger.lastPunchAtOf(entry.personId);
-    if (last != null && now.difference(last).abs() < FacePolicy.repeatWindow) return AlreadyRegistered(entry.displayName, last.toLocal());
+    final last = await _ledger.punchNear(entry.personId, around: now, window: FacePolicy.repeatWindow);
+    if (last != null) return AlreadyRegistered(entry.displayName, last.toLocal());
 
     final device = await _provisioning.load();
     if (device == null) return const PunchNotRecorded(PunchRefused(PunchRefusal.notProvisioned));
