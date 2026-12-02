@@ -5,6 +5,7 @@ import '../../../activation/application/ports/device_authorization.dart';
 import '../../../device_health/application/ports/device_health_ports.dart';
 import '../../domain/sync_state.dart';
 import '../ports/events_api.dart';
+import '../ports/photo_queue.dart';
 import '../ports/sync_queue.dart';
 
 /// Resumo de uma rodada de envio (sem dado pessoal).
@@ -30,11 +31,15 @@ class UploadRound {
 /// | rede, timeout, 429, 5xx, resposta fora do contrato | PENDING com backoff e jitter |
 /// | 401/403 | PENDING, envio pausado, incidente |
 /// | 400 no lote inteiro | REJECTED_REVIEW para o lote + incidente |
+///
+/// Depois do lote, as fotos do ponto por código cujo evento já foi aceito sobem
+/// uma a uma; foto de evento recusado é apagada sem envio.
 class SendPendingEvents {
   SendPendingEvents({
     required EventsApi api,
     required DeviceAuthorization auth,
     required SyncQueue queue,
+    PhotoQueue? photos,
     required IncidentLog incidents,
     required DateTime Function() now,
     Random? random,
@@ -44,6 +49,7 @@ class SendPendingEvents {
   })  : _api = api,
         _auth = auth,
         _queue = queue,
+        _photos = photos,
         _incidents = incidents,
         _now = now,
         _random = random ?? Random.secure();
@@ -54,6 +60,7 @@ class SendPendingEvents {
   final EventsApi _api;
   final DeviceAuthorization _auth;
   final SyncQueue _queue;
+  final PhotoQueue? _photos;
   final IncidentLog _incidents;
   final DateTime Function() _now;
   final Random _random;
@@ -64,7 +71,16 @@ class SendPendingEvents {
 
   Future<UploadRound> run() => _running ??= _run().whenComplete(() => _running = null);
 
+  /// Fotos por rodada (cada uma até 200 KB).
+  static const photosPerRound = 10;
+
   Future<UploadRound> _run() async {
+    final round = await _sendEvents();
+    if (!round.paused && round.retry == 0) await _sendPhotos();
+    return round;
+  }
+
+  Future<UploadRound> _sendEvents() async {
     await _queue.recoverInFlight(now: _now());
     final batch = await _queue.claimBatch(now: _now(), limit: batchSize, lease: lease);
     if (batch.isEmpty) return const UploadRound();
@@ -151,6 +167,32 @@ class SendPendingEvents {
       var wait = retryDelay(attempts: e.attempts + 1, random: _random);
       if (atLeast != null && wait < atLeast) wait = atLeast;
       await _queue.scheduleRetry(e.eventId, now: now, nextAttemptAt: now.add(wait), errorCode: code);
+    }
+  }
+
+  Future<void> _sendPhotos() async {
+    final q = _photos;
+    if (q == null) return;
+    for (final ph in await q.resolved(limit: photosPerRound)) {
+      if (!ph.eventAccepted) {
+        await q.remove(ph.eventId);
+        continue;
+      }
+      final PhotoUploadResult r;
+      try {
+        r = await _auth.authorized((t) => _api.putEventPhoto(t, ph.eventId, ph.jpeg));
+      } on DeviceApiFailure {
+        return; // rede/servidor: o resto fica para a próxima rodada
+      }
+      switch (r) {
+        case PhotoUploadResult.ok:
+          await q.remove(ph.eventId);
+        case PhotoUploadResult.notFound:
+          break;
+        case PhotoUploadResult.rejected:
+          await q.remove(ph.eventId);
+          await _incident('PHOTO_REJECTED');
+      }
     }
   }
 

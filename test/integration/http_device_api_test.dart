@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/features/activation/adapters/outbound/http_device_api.dart';
@@ -244,6 +245,27 @@ void main() {
         'page': {'nextCursor': null},
       });
       await expectLater(api.rosterItems('tok', sinceRevision: 0, rosterRevision: 43), throwsA(isA<DeviceApiFailure>()));
+    });
+
+    test('foto: PUT /v1/device-events/<id>/photo com dataBase64; 200 ok, 404 notFound, 422/409 rejected', () async {
+      final paths = <String>[];
+      var status = 200;
+      respond = (req) async {
+        paths.add('${req.method} ${req.uri.path}');
+        await json(status, status == 200 ? {'status': 'stored'} : error(status == 404 ? 'event_not_found' : 'photo_hash_mismatch'))(req);
+      };
+      final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 1]);
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.ok);
+      expect(received.last.body, {'dataBase64': base64Encode(jpeg)});
+      expect(paths.last, 'PUT /v1/device-events/e1/photo');
+      status = 404;
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.notFound);
+      status = 422;
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.rejected);
+      status = 409;
+      expect(await api.putEventPhoto('tok', 'e1', jpeg), PhotoUploadResult.rejected);
+      status = 503;
+      await expectLater(api.putEventPhoto('tok', 'e1', jpeg), throwsA(isA<DeviceApiFailure>()));
     });
   });
 }

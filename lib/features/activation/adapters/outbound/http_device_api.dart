@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../../application/ports/device_api.dart';
 import '../../../face/application/ports/face_api.dart';
@@ -167,6 +168,20 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
   }
 
   // ------------------------------------------------------------------ eventos
+  @override
+  Future<PhotoUploadResult> putEventPhoto(String accessToken, String eventId, Uint8List jpeg) async {
+    try {
+      await _call('PUT', '/v1/device-events/${Uri.encodeComponent(eventId)}/photo', bearer: accessToken, body: {'dataBase64': base64Encode(jpeg)});
+      return PhotoUploadResult.ok;
+    } on DeviceApiFailure catch (f) {
+      return switch (f.status) {
+        404 => PhotoUploadResult.notFound,
+        409 || 413 || 415 || 422 => PhotoUploadResult.rejected,
+        _ => throw f,
+      };
+    }
+  }
+
   @override
   Future<List<EventResult>> sendEvents(String accessToken, List<OutboundEvent> events) async {
     final j = await _call('POST', '/v1/device-events/batch', bearer: accessToken, body: eventBatchBody(events));

@@ -26,6 +26,7 @@ import '../features/provisioning/adapters/outbound/secure_storage_credential_sto
 import '../features/provisioning/application/ports/device_credential_store.dart';
 import '../features/punch/adapters/outbound/drift_local_event_store.dart';
 import '../features/punch/application/use_cases/register_punch.dart';
+import '../features/sync/adapters/outbound/drift_photo_queue.dart';
 import '../features/sync/adapters/outbound/drift_sync_queue.dart';
 import '../features/sync/application/ports/events_api.dart';
 import '../features/sync/application/use_cases/send_pending_events.dart';
@@ -170,7 +171,7 @@ Future<BootResult> bootTerminal({
         engine: faceEngine ?? FaceEngine(),
         roster: roster,
         rosterSync: rosterSync,
-        events: SendPendingEvents(api: eventsApi ?? http, auth: session, queue: queue, incidents: incidents, now: DateTime.now),
+        events: SendPendingEvents(api: eventsApi ?? http, auth: session, queue: queue, photos: DriftPhotoQueue(database), incidents: incidents, now: DateTime.now),
         recognizer: RecognizeAndPunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
         session: session,
         incidents: incidents,
