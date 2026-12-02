@@ -11,6 +11,20 @@ void main() {
     javaStack: '1764666300000\npool-3-thread-1\njava.lang.OutOfMemoryError: Failed to allocate\n\tat br.com.ponto.face_engine.FaceEnginePlugin.embed(FaceEnginePlugin.kt:190)\n',
   );
 
+  test('crash nativo: mostra a etapa do motor (sem a hora) e as linhas do relatório', () {
+    final native = LastExit(
+      at: DateTime(2026, 12, 2, 9, 5),
+      reason: 'CRASH_NATIVE',
+      status: 6,
+      engineStep: '1764666300000 embed em andamento',
+      nativeTrace: 'Abort message: something\nlibonnxruntime.so',
+    );
+    expect(native.summary, contains('Motivo: CRASH_NATIVE (status 6)'));
+    expect(native.summary, contains('Etapa do motor facial: embed em andamento'));
+    expect(native.summary, isNot(contains('1764666300000')));
+    expect(native.summary, contains('libonnxruntime.so'));
+  });
+
   test('resumo traz motivo, detalhe, memória e o começo da pilha', () {
     expect(exit.summary, contains('Motivo: CRASH'));
     expect(exit.summary, contains('Memória em uso: 500 MB'));
