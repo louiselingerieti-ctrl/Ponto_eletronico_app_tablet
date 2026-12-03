@@ -132,7 +132,10 @@ class FaceTerminal extends ChangeNotifier {
       ? null
       : CodeActions(
           isLocked: () => _codes.locked,
-          lookup: _codes.lookup,
+          // Código que não está no tablet: busca o roster no servidor antes de dizer "não encontrado".
+          lookup: (typed) => _codes.lookupFresh(typed, refresh: () async {
+            if (_active) await _rosterSync.run();
+          }),
           alreadyRegistered: _codes.alreadyRegistered,
           punch: (e, jpeg) async {
             final out = await _codes.punch(e, jpeg);

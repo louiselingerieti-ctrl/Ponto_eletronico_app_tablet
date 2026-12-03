@@ -38,13 +38,14 @@ void main() {
   late Harness h;
   late RosterCache cache;
   late CodePunch uc;
+  late DriftRosterStore store;
 
   setUp(() async {
     s = TempStorage();
     db = await s.openOrFail();
     h = Harness(db);
     await h.provisioning.save(syntheticProvisioning());
-    final store = DriftRosterStore(db);
+    store = DriftRosterStore(db);
     await store.stage([UpsertCode(syntheticCode(1, version: 2)), UpsertCode(syntheticCode(2, code: '2222', revision: 41))]);
     await store.commitStaging(mode: RosterMode.snapshot, expectedApplied: 0, rosterRevision: 43, scopeRevision: 3);
     cache = RosterCache(store);
@@ -110,6 +111,50 @@ void main() {
     final other = (uc.lookup('2222') as CodeFound).entry;
     expect(await uc.alreadyRegistered(other), isNull);
     expect(await uc.punch(other, syntheticJpeg(3)), isA<PunchRegistered>());
+  });
+
+  group('código que não está no tablet', () {
+    /// O portal liberou o código da Pessoa 3 depois da última sincronização: a busca do roster o traz.
+    Future<void> serverHasPerson3() async {
+      await store.stage([UpsertCode(syntheticCode(3, code: '3333', revision: 44))]);
+      await store.commitStaging(mode: RosterMode.delta, expectedApplied: 43, rosterRevision: 44, scopeRevision: 3);
+      await cache.reload();
+    }
+
+    test('busca o roster no servidor e já vale, sem contar erro', () async {
+      var refreshes = 0;
+      final r = await uc.lookupFresh('3333', refresh: () async {
+        refreshes++;
+        await serverHasPerson3();
+      });
+      expect(refreshes, 1);
+      expect((r as CodeFound).entry.displayName, 'Pessoa 3');
+      expect(await uc.punch(r.entry, syntheticJpeg(4)), isA<PunchRegistered>());
+    });
+
+    test('código que está no tablet não busca o roster', () async {
+      var refreshes = 0;
+      expect(await uc.lookupFresh('1234', refresh: () async => refreshes++), isA<CodeFound>());
+      expect(refreshes, 0);
+    });
+
+    test('busca no máximo a cada 20 s; cada tentativa errada conta uma vez só', () async {
+      var refreshes = 0;
+      Future<void> refresh() async => refreshes++;
+      for (var i = 0; i < 4; i++) {
+        expect(await uc.lookupFresh('999$i', refresh: refresh), isA<CodeNotFound>());
+      }
+      expect(refreshes, 1, reason: 'as 4 tentativas vieram em menos de 20 s');
+      expect(await uc.lookupFresh('9994', refresh: refresh), isA<CodeLocked>(), reason: 'a 5ª errada trava, como antes');
+      h.now = h.now.add(const Duration(minutes: 3));
+      expect(await uc.lookupFresh('9995', refresh: refresh), isA<CodeNotFound>());
+      expect(refreshes, 2, reason: 'passados os 20 s, busca de novo');
+    });
+
+    test('sem servidor: segue com o roster do tablet e responde "não encontrado"', () async {
+      final r = await uc.lookupFresh('3333', refresh: () async => throw StateError('offline'));
+      expect(r, isA<CodeNotFound>());
+    });
   });
 
   test('nada de código ou foto no payload além do hash', () async {

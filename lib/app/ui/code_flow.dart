@@ -9,13 +9,16 @@ import '../../features/face/application/use_cases/recognize_and_punch.dart';
 import '../../features/face/domain/roster.dart';
 import '../../features/punch/application/use_cases/register_punch.dart';
 import 'face_camera.dart';
+import 'status_screen.dart' show hourMinute;
 import 'theme.dart';
 import 'widgets.dart';
 
 /// O que a tela do código precisa (o [CodePunch] e o JPEG do motor facial).
 class CodeActions {
   const CodeActions({required this.lookup, required this.alreadyRegistered, required this.punch, required this.jpeg, this.isLocked});
-  final CodeLookup Function(String typed) lookup;
+
+  /// Pode demorar: quando o código não está no tablet, o [CodePunch] busca o roster no servidor antes de responder.
+  final FutureOr<CodeLookup> Function(String typed) lookup;
 
   /// Trava de tentativas em vigor (a tela abre já mostrando e sem teclas).
   final bool Function()? isLocked;
@@ -26,6 +29,11 @@ class CodeActions {
 
 const codeNotFoundText = 'Código não encontrado';
 const codeLockedText = 'Muitas tentativas. Tente de novo em 2 minutos.';
+const codeCheckingText = 'Conferindo o código…';
+const codeCheckFailedText = 'Não deu para conferir o código. Tente de novo.';
+
+/// Aviso no próprio teclado (o painel lateral também mostra): a pessoa olha para cá.
+String alreadyRegisteredText(DateTime at) => 'Ponto já registrado às ${hourMinute(at)}. Aguarde alguns minutos.';
 const noFaceText = 'Não deu para ver seu rosto, tente de novo';
 const captureUnavailableText = 'O reconhecimento facial está indisponível neste tablet. Chame o suporte.';
 
@@ -78,7 +86,13 @@ class _CodeFlowState extends State<CodeFlow> {
   var _left = 0;
   AnalyzedFrame? _lastFace;
   var _noFace = false;
-  Timer? _idle;
+  Timer? _idle, _unlock;
+
+  /// Aviso neutro no teclado (conferindo, ponto já registrado); [_error] é o vermelho.
+  String? _info;
+
+  /// Conferindo o código (pode estar buscando o roster no servidor): ✓ e teclas esperam.
+  var _checking = false;
 
   bool get _locked => widget.actions.isLocked?.call() ?? false;
 
@@ -93,6 +107,7 @@ class _CodeFlowState extends State<CodeFlow> {
   void dispose() {
     _timer?.cancel();
     _idle?.cancel();
+    _unlock?.cancel();
     super.dispose();
   }
 
@@ -115,9 +130,31 @@ class _CodeFlowState extends State<CodeFlow> {
       _entry = null;
       _noFace = false;
       _lastFace = null;
+      _checking = false;
+      _info = null;
       _error = _locked ? codeLockedText : null;
     });
     _touch();
+  }
+
+  /// Mostra o resultado da conferência no teclado e libera as teclas.
+  void _show({String? error, String? info}) {
+    _touch();
+    setState(() {
+      _checking = false;
+      _error = error;
+      _info = info;
+    });
+  }
+
+  /// Quando a trava acaba, o teclado volta a responder sozinho (sem esperar um toque).
+  void _wakeAt(DateTime until) {
+    _unlock?.cancel();
+    final left = until.difference(DateTime.now());
+    final wait = left < const Duration(seconds: 1) ? const Duration(seconds: 1) : (left > const Duration(minutes: 2) ? const Duration(minutes: 2) : left);
+    _unlock = Timer(wait, () {
+      if (mounted && _step == _Step.keypad) _reset();
+    });
   }
 
   /// Entrega o resultado da batida à tela e volta ao teclado limpo.
@@ -127,11 +164,12 @@ class _CodeFlowState extends State<CodeFlow> {
   }
 
   void _digit(String d) {
-    if (_typed.length >= _codeLength || _locked) return;
+    if (_typed.length >= _codeLength || _locked || _checking) return;
     _touch();
     setState(() {
       _typed += d;
       _error = null;
+      _info = null;
     });
   }
 
@@ -141,26 +179,43 @@ class _CodeFlowState extends State<CodeFlow> {
     setState(() => _typed = _typed.substring(0, _typed.length - 1));
   }
 
+  /// Confere o código. Toda saída deixa um aviso no teclado: nunca limpa calado.
   Future<void> _submit() async {
-    if (_typed.length != _codeLength || _locked) return;
-    final r = widget.actions.lookup(_typed);
-    setState(() => _typed = '');
-    switch (r) {
-      case CodeNotFound():
-        setState(() => _error = codeNotFoundText);
-        _touch();
-      case CodeLocked():
-        setState(() => _error = codeLockedText);
-        _touch();
-      case CodeFound(:final entry):
-        final recent = await widget.actions.alreadyRegistered(entry);
-        if (!mounted) return;
-        if (recent != null) return _finish(recent);
-        _touch();
-        setState(() {
-          _entry = entry;
-          _step = _Step.confirm;
-        });
+    if (_typed.length != _codeLength || _locked || _checking) return;
+    final typed = _typed;
+    setState(() {
+      _typed = '';
+      _checking = true;
+      _error = null;
+      _info = codeCheckingText;
+    });
+    try {
+      final r = await widget.actions.lookup(typed);
+      if (!mounted) return;
+      switch (r) {
+        case CodeNotFound():
+          _show(error: codeNotFoundText);
+        case CodeLocked(:final until):
+          _show(error: codeLockedText);
+          _wakeAt(until);
+        case CodeFound(:final entry):
+          final recent = await widget.actions.alreadyRegistered(entry);
+          if (!mounted) return;
+          if (recent != null) {
+            _finish(recent);
+            setState(() => _info = alreadyRegisteredText(recent.at));
+            return;
+          }
+          _touch();
+          setState(() {
+            _checking = false;
+            _info = null;
+            _entry = entry;
+            _step = _Step.confirm;
+          });
+      }
+    } catch (_) {
+      if (mounted) _show(error: codeCheckFailedText);
     }
   }
 
@@ -236,7 +291,10 @@ class _CodeFlowState extends State<CodeFlow> {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
     final locked = _locked;
-    final canConfirm = !locked && _typed.length == _codeLength;
+    final canConfirm = !locked && !_checking && _typed.length == _codeLength;
+    // Travado sem aviso na tela (a trava veio de outra tentativa): o aviso aparece mesmo assim.
+    final error = _error ?? (locked ? codeLockedText : null);
+    final message = error ?? _info ?? '';
 
     // Cada tecla ocupa o espaço da sua célula (sem altura fixa, para não estourar).
     Widget key(Widget label, {VoidCallback? onTap, Key? k, Color? bg, String? semantics}) => Expanded(
@@ -296,10 +354,21 @@ class _CodeFlowState extends State<CodeFlow> {
       Text('Depois, o tablet tira uma foto do seu rosto.', textAlign: TextAlign.center, style: tText(l.small ? 14 : 16, color: c.navMuted, height: 1.3)),
       const SizedBox(height: 10),
       field,
+      // Aviso em letra grande e com espaço para duas linhas: quem está no teclado precisa ver.
       SizedBox(
-        height: 30,
+        height: 52,
         child: Center(
-          child: Semantics(liveRegion: true, child: Text(_error ?? '', textAlign: TextAlign.center, style: tText(16, weight: 600, color: _errorOnDark))),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              message,
+              key: const ValueKey('code-message'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: tText(l.small ? 16 : 19, weight: 700, height: 1.25, color: error != null ? _errorOnDark : c.navText),
+            ),
+          ),
         ),
       ),
       // As quatro fileiras de teclas dividem o que sobra da altura.

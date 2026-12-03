@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:face_engine/face_engine.dart' show CameraFrame;
@@ -33,9 +34,18 @@ class FakeCodes {
   final jpegFrames = <CameraFrame>[];
   AlreadyRegistered? recent;
 
+  /// Conferência demorada (buscando o roster no servidor): responde quando completar.
+  Completer<CodeLookup>? pending;
+
+  /// Conferência que quebra (banco, por exemplo).
+  var fail = false;
+
   CodeActions get actions => CodeActions(
         isLocked: () => misses >= 5,
         lookup: (typed) {
+          if (fail) throw StateError('banco indisponível');
+          final p = pending;
+          if (p != null) return p.future;
           if (misses >= 5) return CodeLocked(at.add(const Duration(minutes: 2)));
           if (typed == '1234') {
             misses = 0;
@@ -216,7 +226,40 @@ void main() {
     await type(t, '1234');
     await t.pump();
     expect(find.text('Ponto já registrado — Maria S. — 08:02'), findsOneWidget);
+    expect(find.text(alreadyRegisteredText(at)), findsOneWidget, reason: 'o aviso aparece também no teclado, onde a pessoa está olhando');
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
     expect(codes.punched, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('conferindo (buscando o roster): mostra "Conferindo o código…" e o ✓ espera; depois segue', (t) async {
+    await open(t);
+    codes.pending = Completer<CodeLookup>();
+    await type(t, '1234');
+    expect(find.text(codeCheckingText), findsOneWidget);
+    for (final d in '1234'.split('')) {
+      await t.tap(find.byKey(ValueKey('digit-$d')));
+    }
+    await t.pump();
+    expect(t.widget<OutlinedButton>(find.byKey(const ValueKey('confirm'))).onPressed, isNull, reason: 'não confere duas vezes ao mesmo tempo');
+    codes.pending!.complete(const CodeFound(maria));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Você é Maria S.?'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a conferência quebra → aviso no teclado, nunca limpa calado', (t) async {
+    await open(t);
+    codes.fail = true;
+    await type(t, '1234');
+    await t.pump();
+    expect(find.text(codeCheckFailedText), findsOneWidget);
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
+    codes.fail = false;
+    await type(t, '1234');
+    await t.pump();
+    expect(find.text('Você é Maria S.?'), findsOneWidget, reason: 'o teclado continua funcionando');
     await t.pumpWidget(const SizedBox());
   });
 
