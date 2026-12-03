@@ -27,28 +27,35 @@ class CodeActions {
 const codeNotFoundText = 'Código não encontrado';
 const codeLockedText = 'Muitas tentativas. Tente de novo em 2 minutos.';
 const noFaceText = 'Não deu para ver seu rosto, tente de novo';
+const captureUnavailableText = 'O reconhecimento facial está indisponível neste tablet. Chame o suporte.';
 
 enum _Step { keypad, confirm, capture, working }
 
-/// Ponto por código: teclado de 6 dígitos → "Você é (nome)?" → contagem de 3 s
-/// com a câmera → foto do último quadro em que havia um rosto. O código digitado
-/// só vive neste widget até a conferência; nada dele é guardado. Parado por
-/// [idleTimeout] no teclado, no "Você é?" ou no "tente de novo", volta ao rosto:
-/// o tablet não fica preso nem com o nome de alguém na tela.
+/// Ponto por código + foto, na forma de painel escuro (como o teclado do PIN):
+/// teclado de 6 dígitos → confirmar com ✓ → "Você é (nome)?" → contagem de 3 s
+/// com a câmera → foto do último quadro em que havia um rosto.
+///
+/// O código digitado só vive neste widget até a conferência; nada dele é
+/// guardado. Parado por [idleTimeout] no teclado ou no "Você é?", volta ao
+/// teclado limpo (nunca ao rosto, e sem gravar nada).
 class CodeFlow extends StatefulWidget {
   const CodeFlow({
     super.key,
     required this.actions,
     required this.camera,
     required this.onDone,
+    this.canCapture = true,
     this.countdown = const Duration(seconds: 3),
     this.idleTimeout = const Duration(seconds: 30),
   });
   final CodeActions actions;
   final Widget Function(FrameHandler onFrame) camera;
 
-  /// null = cancelado (nada gravado).
-  final void Function(RecognitionOutcome? outcome) onDone;
+  /// Falso quando o motor facial não está pronto: a foto não pode ser tirada.
+  final bool canCapture;
+
+  /// Chamado com o resultado de cada batida concluída. Depois disso o teclado volta limpo.
+  final void Function(RecognitionOutcome outcome) onDone;
   final Duration countdown;
   final Duration idleTimeout;
 
@@ -65,7 +72,6 @@ class _CodeFlowState extends State<CodeFlow> {
   var _left = 0;
   AnalyzedFrame? _lastFace;
   var _noFace = false;
-  var _closed = false;
   Timer? _idle;
 
   bool get _locked => widget.actions.isLocked?.call() ?? false;
@@ -88,16 +94,30 @@ class _CodeFlowState extends State<CodeFlow> {
   void _touch() {
     _idle?.cancel();
     _idle = Timer(widget.idleTimeout, () {
-      if (mounted) _done(null);
+      if (mounted) _reset();
     });
   }
 
-  void _done(RecognitionOutcome? out) {
-    if (_closed) return;
-    _closed = true;
+  /// Volta ao teclado limpo, sem gravar nada.
+  void _reset() {
     _timer?.cancel();
     _idle?.cancel();
+    if (!mounted) return;
+    setState(() {
+      _step = _Step.keypad;
+      _typed = '';
+      _entry = null;
+      _noFace = false;
+      _lastFace = null;
+      _error = _locked ? codeLockedText : null;
+    });
+    _touch();
+  }
+
+  /// Entrega o resultado da batida à tela e volta ao teclado limpo.
+  void _finish(RecognitionOutcome out) {
     widget.onDone(out);
+    _reset();
   }
 
   void _digit(String d) {
@@ -107,7 +127,6 @@ class _CodeFlowState extends State<CodeFlow> {
       _typed += d;
       _error = null;
     });
-    if (_typed.length == 6) _submit();
   }
 
   void _erase() {
@@ -117,17 +136,20 @@ class _CodeFlowState extends State<CodeFlow> {
   }
 
   Future<void> _submit() async {
+    if (_typed.length != 6 || _locked) return;
     final r = widget.actions.lookup(_typed);
     setState(() => _typed = '');
     switch (r) {
       case CodeNotFound():
         setState(() => _error = codeNotFoundText);
+        _touch();
       case CodeLocked():
         setState(() => _error = codeLockedText);
+        _touch();
       case CodeFound(:final entry):
         final recent = await widget.actions.alreadyRegistered(entry);
         if (!mounted) return;
-        if (recent != null) return _done(recent);
+        if (recent != null) return _finish(recent);
         _touch();
         setState(() {
           _entry = entry;
@@ -175,7 +197,7 @@ class _CodeFlowState extends State<CodeFlow> {
       reportFaceEngineError(err);
       out = const PunchNotRecorded(PunchRefused(PunchRefusal.invalidEvidence));
     }
-    if (mounted) _done(out);
+    if (mounted) _finish(out);
   }
 
   @override
@@ -184,93 +206,99 @@ class _CodeFlowState extends State<CodeFlow> {
     final l = TerminalLayout.of(context);
     if (_step == _Step.capture || _step == _Step.working) return _capture(context);
     return Container(
-      decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
-      padding: EdgeInsets.all(l.cardPadding),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Sempre à vista, no alto: sair do código e voltar ao rosto.
-        Align(alignment: Alignment.centerRight, child: _cancel(context)),
-        Expanded(
-          child: LayoutBuilder(builder: (context, box) {
-            _available = box.maxHeight;
-            final content = ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: switch (_step) {
-              _Step.keypad => _keypad(context),
-              _ => _confirm(context),
-            });
-            // Só num celular muito baixo o teclado não cabe: aí rola.
-            return Center(child: box.maxHeight < _keypadMinHeight ? SingleChildScrollView(child: content) : content);
-          }),
-        ),
-      ]),
+      decoration: BoxDecoration(color: c.nav, borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
+      padding: EdgeInsets.all(l.small ? 16 : 28),
+      child: LayoutBuilder(builder: (context, box) {
+        _available = box.maxHeight;
+        final content = ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: switch (_step) {
+          _Step.keypad => _keypad(context),
+          _ => _confirm(context),
+        });
+        // Só num celular muito baixo o teclado não cabe: aí rola.
+        return Center(child: box.maxHeight < _keypadMinHeight ? SingleChildScrollView(child: content) : content);
+      }),
     );
   }
 
   /// Altura disponível para o conteúdo (define o tamanho das teclas).
   double _available = 0;
-  static const _keypadFixed = 200.0; // título, dígitos e linha da mensagem
+  static const _keypadFixed = 300.0; // título, subtítulo, campo do código e mensagem
   static const _keypadMinHeight = _keypadFixed + 4 * 60.0;
 
-  Widget _cancel(BuildContext context) {
-    final c = TerminalColors.of(context);
-    return SizedBox(
-      height: 52,
-      child: OutlinedButton.icon(
-        onPressed: () => _done(null),
-        icon: Icon(Icons.close, color: c.ink),
-        label: Text('Cancelar', style: tText(20, weight: 700, color: c.ink)),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: c.line),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
-        ),
-      ),
-    );
-  }
+  /// Vermelho legível sobre o painel escuro.
+  static const _errorOnDark = Color(0xFFFF8A80);
 
   Widget _keypad(BuildContext context) {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
     // Quatro fileiras de teclas dividem o que sobra da altura (entre 56 e 96).
     final keyHeight = ((_available - _keypadFixed) / 4 - 12).clamp(l.small ? 48.0 : 56.0, 96.0);
-    Widget key(String label, {VoidCallback? onTap, Key? k}) => Padding(
-          padding: const EdgeInsets.all(6),
-          child: SizedBox(
-            height: keyHeight,
-            child: OutlinedButton(
-              key: k,
-              onPressed: onTap,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: c.ink,
-                side: BorderSide(color: c.line),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
+    final locked = _locked;
+    final canConfirm = !locked && _typed.length == 6;
+
+    Widget key(Widget label, {VoidCallback? onTap, Key? k, Color? bg, String? semantics}) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: SizedBox(
+              height: keyHeight,
+              child: Semantics(
+                button: true,
+                label: semantics,
+                child: OutlinedButton(
+                  key: k,
+                  onPressed: onTap,
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: bg ?? c.navActive,
+                    foregroundColor: c.navText,
+                    disabledBackgroundColor: c.navActive.withValues(alpha: .45),
+                    disabledForegroundColor: c.navMuted,
+                    side: BorderSide.none,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
+                  ),
+                  child: label,
+                ),
               ),
-              child: Text(label, style: tText(label.length == 1 ? 28 : 18, weight: 700, color: c.ink)),
             ),
           ),
         );
-    final locked = _locked;
-    Widget digit(int d) => Expanded(child: key('$d', onTap: locked ? null : () => _digit('$d'), k: ValueKey('digit-$d')));
-    final slots = Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < 6; i++)
-          Container(
-            width: 40,
-            height: 52,
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i < _typed.length ? c.ink : c.line, width: 3))),
-            child: Text(i < _typed.length ? '•' : '', style: tText(30, weight: 800, color: c.ink)),
-          ),
-      ],
+    Widget digit(int d) => key(Text('$d', style: tText(28, weight: 700, color: c.navText)), onTap: locked ? null : () => _digit('$d'), k: ValueKey('digit-$d'));
+
+    final field = Container(
+      height: 64,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.navActive,
+        border: Border.all(color: c.navMuted.withValues(alpha: .5), width: 1.5),
+        borderRadius: BorderRadius.circular(TerminalSize.radiusField),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < 6; i++)
+            Container(
+              width: 34,
+              height: 44,
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i < _typed.length ? c.navText : c.navMuted, width: 2))),
+              child: Text(i < _typed.length ? '•' : '', style: tText(28, weight: 800, color: c.navText)),
+            ),
+        ],
+      ),
     );
+
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Digite seu código', textAlign: TextAlign.center, style: tText(l.small ? 22 : 28, weight: 700, color: c.ink)),
+      Text('Insira seu código', textAlign: TextAlign.center, style: tText(l.small ? 24 : 30, weight: 700, color: c.navText)),
+      const SizedBox(height: 8),
+      Text('Após digitar o código, o tablet tira uma foto do seu rosto.', textAlign: TextAlign.center, style: tText(l.small ? 15 : 17, color: c.navMuted, height: 1.4)),
+      const SizedBox(height: 14),
+      Divider(height: 1, thickness: 1, color: c.navMuted.withValues(alpha: .4)),
       const SizedBox(height: 16),
-      slots,
+      field,
       SizedBox(
         height: 40,
         child: Center(
-          child: Semantics(liveRegion: true, child: Text(_error ?? '', textAlign: TextAlign.center, style: tText(18, weight: 600, color: c.error))),
+          child: Semantics(liveRegion: true, child: Text(_error ?? '', textAlign: TextAlign.center, style: tText(17, weight: 600, color: _errorOnDark))),
         ),
       ),
       for (final row in const [
@@ -280,9 +308,9 @@ class _CodeFlowState extends State<CodeFlow> {
       ])
         Row(children: [for (final d in row) digit(d)]),
       Row(children: [
-        Expanded(child: key('Apagar', onTap: _erase)),
+        key(const Icon(Icons.close, size: 30, color: Colors.white), onTap: locked ? null : _erase, k: const ValueKey('erase'), bg: c.error, semantics: 'Apagar'),
         digit(0),
-        const Expanded(child: SizedBox()),
+        key(const Icon(Icons.check, size: 32, color: Colors.white), onTap: canConfirm ? _submit : null, k: const ValueKey('confirm'), bg: c.success, semantics: 'Confirmar código'),
       ]),
     ]);
   }
@@ -291,24 +319,27 @@ class _CodeFlowState extends State<CodeFlow> {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Você é ${_entry!.displayName}?', textAlign: TextAlign.center, style: tText(l.small ? 26 : 34, weight: 800, color: c.ink, height: 1.2)),
+      Text('Você é ${_entry!.displayName}?', textAlign: TextAlign.center, style: tText(l.small ? 26 : 34, weight: 800, color: c.navText, height: 1.2)),
       const SizedBox(height: 12),
-      Text('Depois do Sim, olhe para a câmera: o tablet tira uma foto para o RH conferir.', textAlign: TextAlign.center, style: tText(l.lead, color: c.sub, height: 1.4)),
+      if (widget.canCapture)
+        Text('Depois do Sim, olhe para a câmera: o tablet tira uma foto para o RH conferir.', textAlign: TextAlign.center, style: tText(l.lead, color: c.navMuted, height: 1.4))
+      else
+        Notice(tone: Tone.error, icon: Icons.warning_amber_rounded, title: 'Sem foto.', text: captureUnavailableText),
       const SizedBox(height: 24),
-      PrimaryButton(label: 'Sim', onPressed: _startCapture),
-      const SizedBox(height: 12),
+      if (widget.canCapture) ...[
+        PrimaryButton(label: 'Sim', onPressed: _startCapture),
+        const SizedBox(height: 12),
+      ],
       SizedBox(
         height: l.button,
         child: OutlinedButton(
-          onPressed: () {
-            _touch();
-            setState(() {
-              _entry = null;
-              _step = _Step.keypad;
-            });
-          },
-          style: OutlinedButton.styleFrom(side: BorderSide(color: c.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton))),
-          child: Text('Não', style: tText(20, weight: 700, color: c.ink)),
+          onPressed: _reset,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: c.navText,
+            side: BorderSide(color: c.navMuted),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
+          ),
+          child: Text('Não', style: tText(20, weight: 700, color: c.navText)),
         ),
       ),
     ]);
@@ -339,7 +370,7 @@ class _CodeFlowState extends State<CodeFlow> {
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   FilledButton(onPressed: _startCapture, child: Text('Tentar de novo', style: tText(18, weight: 700))),
                   const SizedBox(width: 12),
-                  TextButton(onPressed: () => _done(null), child: Text('Cancelar', style: tText(18, weight: 600, color: c.onCamera))),
+                  TextButton(onPressed: _reset, child: Text('Cancelar', style: tText(18, weight: 600, color: c.onCamera))),
                 ]),
               ],
             ]),

@@ -22,8 +22,13 @@ String outcomeText(RecognitionOutcome o) => switch (o) {
       PunchNotRecorded() => 'O ponto NÃO foi registrado. Procure o RH.',
     };
 
-/// Tela principal do terminal ativado: câmera frontal sempre ligada, prova de
-/// vida (virar o rosto), 1:N contra o roster local e registro do ponto.
+/// Forma de registro escolhida na tela. O terminal abre sempre pelo código
+/// (quando há); o rosto é a segunda opção.
+enum _Mode { code, face }
+
+/// Tela principal do terminal ativado. Abre no teclado do código + foto (quando
+/// o terminal tem essa forma); o rosto é a segunda opção: câmera, prova de vida
+/// (virar o rosto), 1:N contra o roster local e registro do ponto.
 class PunchScreen extends StatefulWidget {
   const PunchScreen({
     super.key,
@@ -67,7 +72,7 @@ class _PunchScreenState extends State<PunchScreen> {
   String _message = 'Olhe para o tablet';
   late RecognitionOutcome? _result = widget.initialResult;
   var _busy = false;
-  var _coding = false;
+  late _Mode _mode = widget.code != null ? _Mode.code : _Mode.face;
 
   @override
   void initState() {
@@ -97,32 +102,28 @@ class _PunchScreenState extends State<PunchScreen> {
     });
   }
 
-  void _startCode() {
-    _hold?.cancel();
+  void _selectMode(_Mode m) {
+    if (m == _mode) return;
     setState(() {
-      _coding = true;
-      _result = null;
-      _busy = false;
+      _mode = m;
       _live = newLivenessCheck();
+      _message = 'Olhe para o tablet';
     });
   }
 
-  void _codeDone(RecognitionOutcome? out) {
+  /// Uma batida por código terminou: mostra o resultado no painel e o teclado volta limpo.
+  void _codeDone(RecognitionOutcome out) {
     if (!mounted) return;
+    _hold?.cancel();
     setState(() {
-      _coding = false;
-      _live = newLivenessCheck();
-      _message = 'Olhe para o tablet';
-      if (out != null) {
-        _result = out;
-        _busy = true;
-      }
+      _result = out;
+      _busy = true;
     });
-    if (out != null) _holdThenReset(widget.resultHold);
+    _holdThenReset(widget.resultHold);
   }
 
   Future<void> _onFrame(AnalyzedFrame af) async {
-    if (!_canScan || _busy || _coding) return;
+    if (!_canScan || _busy || _mode != _Mode.face) return;
     final st = _live.onFrame(af.faces, af.atMs);
     if (st is Passed) {
       _busy = true;
@@ -161,12 +162,6 @@ class _PunchScreenState extends State<PunchScreen> {
     final connection = s.online
         ? const StatusBadge(tone: BadgeTone.success, label: 'Conectado', onDark: true)
         : StatusBadge(tone: BadgeTone.warn, label: lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}', onDark: true);
-    final code = widget.code;
-    // Código: a página toda (sem o painel ao lado), para o teclado e o Cancelar
-    // ficarem à vista sem rolar.
-    if (_coding && code != null) {
-      return TerminalPage(trailing: [connection], child: CodeFlow(actions: code, camera: widget.camera, onDone: _codeDone));
-    }
     return TerminalPage(
         trailing: [connection],
         child: LayoutBuilder(builder: (context, box) {
@@ -194,6 +189,10 @@ class _PunchScreenState extends State<PunchScreen> {
   Widget _left(BuildContext context) {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
+    final code = widget.code;
+    if (_mode == _Mode.code && code != null) {
+      return CodeFlow(actions: code, camera: widget.camera, onDone: _codeDone, canCapture: widget.engine == FaceEngineStatus.ready);
+    }
     Widget card(IconData icon, String title, String text, {Widget? action}) => Container(
           decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
           padding: EdgeInsets.all(l.cardPadding),
@@ -217,7 +216,7 @@ class _PunchScreenState extends State<PunchScreen> {
       case FaceEngineStatus.loading:
         return card(Lucide.loaderCircle, 'Preparando o reconhecimento…', 'Isso leva alguns segundos depois de ligar o tablet.');
       case FaceEngineStatus.failed:
-        return card(Lucide.wrench, 'Reconhecimento indisponível', 'O tablet não conseguiu abrir o reconhecimento facial. Use o meio de registro de contingência e chame o suporte.');
+        return card(Lucide.wrench, 'Reconhecimento indisponível', 'O tablet não conseguiu abrir o reconhecimento facial.${code != null ? ' Use o código para registrar o ponto.' : ''} Chame o suporte.');
       case FaceEngineStatus.ready:
         break;
     }
@@ -271,8 +270,11 @@ class _PunchScreenState extends State<PunchScreen> {
     final offline = !s.online;
 
     final result = _result;
+    // Com o teclado aberto, a dica some: o próprio teclado já diz o que fazer (e cabe a lista de formas sem rolar).
     final Widget message = result == null
-        ? Notice(tone: Tone.info, icon: Lucide.scanFace, title: 'Para registrar o ponto,', text: 'olhe para a câmera e siga as instruções na tela.')
+        ? (_mode == _Mode.code && widget.code != null
+            ? const SizedBox.shrink()
+            : Notice(tone: Tone.info, icon: Lucide.scanFace, title: 'Para registrar o ponto,', text: 'olhe para a câmera e siga as instruções na tela.'))
         : Semantics(
             liveRegion: true,
             child: Container(
@@ -292,9 +294,35 @@ class _PunchScreenState extends State<PunchScreen> {
             ),
           );
 
+    // Formas de registro: o código vem primeiro (o terminal abre por ele); o rosto é a segunda opção.
+    final faceReady = widget.engine == FaceEngineStatus.ready;
+    final Widget? forms = widget.code == null
+        ? null
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionLabel('Formas disponíveis para registro de ponto'),
+            SizedBox(height: l.small ? 10 : 12),
+            _Forma(
+              icon: Icons.dialpad,
+              title: 'Código',
+              text: 'Digite seu código e tire uma foto',
+              selected: _mode == _Mode.code,
+              onTap: () => _selectMode(_Mode.code),
+            ),
+            SizedBox(height: l.small ? 8 : 10),
+            _Forma(
+              icon: Lucide.scanFace,
+              title: 'Reconhecimento facial',
+              text: faceReady ? 'Olhe para a câmera' : 'Indisponível neste tablet',
+              selected: _mode == _Mode.face,
+              onTap: faceReady ? () => _selectMode(_Mode.face) : null,
+            ),
+          ]);
+
     final children = <Widget>[
       SectionLabel([p.name, if (p.establishmentName.isNotEmpty) p.establishmentName].join(' · ')),
       SizedBox(height: l.small ? 10 : 14),
+      // As formas ficam logo abaixo do nome, como no modelo: a segunda opção aparece sem rolar.
+      if (forms != null) ...[forms, SizedBox(height: l.small ? 14 : 20)],
       Text(hourMinute(_now), style: tText(l.small ? 64 : 88, weight: 800, color: c.ink, height: 1, spacing: -2, features: const [FontFeature.tabularFigures()])),
       const SizedBox(height: 8),
       Text(longDate(_now), style: tText(l.small ? 17 : 20, weight: 500, color: c.sub)),
@@ -305,22 +333,6 @@ class _PunchScreenState extends State<PunchScreen> {
         Notice(tone: Tone.warn, icon: Lucide.wifiOff, title: 'Sem internet.', text: 'Os pontos ficam guardados no tablet e são enviados quando a conexão voltar.'),
       ],
     ];
-    // Sempre à vista (fora da rolagem): quem não tem rosto aqui bate pelo código.
-    final codeButton = widget.code == null
-        ? null
-        : SizedBox(
-          height: l.button,
-          width: double.infinity,
-          child: OutlinedButton(
-            onPressed: _coding || widget.engine != FaceEngineStatus.ready ? null : _startCode,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: c.ink,
-              side: BorderSide(color: c.line),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
-            ),
-            child: Text('Bater com código', style: tText(20, weight: 700)),
-          ),
-        );
     Widget fact(String label, String value) => Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SectionLabel(label),
@@ -340,16 +352,62 @@ class _PunchScreenState extends State<PunchScreen> {
     final body = scroll
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children))),
-            if (codeButton != null) ...[const SizedBox(height: 16), codeButton],
             const SizedBox(height: 16),
             ...footer,
           ])
-        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, if (codeButton != null) ...[const SizedBox(height: 16), codeButton], SizedBox(height: l.gap), ...footer]);
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...children, SizedBox(height: l.gap), ...footer]);
     // Cartão como os do portal: superfície branca, borda fina.
     return Container(
       padding: EdgeInsets.all(l.small ? 20 : 28),
       decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
       child: body,
+    );
+  }
+}
+
+/// Cartão de uma forma de registro (como os do modelo: ícone, nome e uma linha).
+/// Escolhido = borda laranja; sem [onTap] = indisponível.
+class _Forma extends StatelessWidget {
+  const _Forma({required this.icon, required this.title, required this.text, required this.selected, required this.onTap});
+  final IconData icon;
+  final String title, text;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      child: Material(
+        color: selected ? c.orangeSoft : c.paper,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TerminalSize.radiusField),
+          side: BorderSide(color: selected ? c.orange : c.line, width: selected ? 2 : 1),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TerminalSize.radiusField),
+          child: Padding(
+            padding: EdgeInsets.all(l.small ? 12 : 16),
+            child: Row(children: [
+              Icon(icon, size: l.small ? 30 : 36, color: enabled ? c.ink : c.sub),
+              SizedBox(width: l.small ? 12 : 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: tText(l.small ? 18 : 20, weight: 700, color: enabled ? c.ink : c.sub)),
+                  const SizedBox(height: 2),
+                  Text(text, style: tText(l.small ? 14 : 15, color: c.sub, height: 1.3)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }
