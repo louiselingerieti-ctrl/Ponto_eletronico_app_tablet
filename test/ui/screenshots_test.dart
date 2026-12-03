@@ -29,6 +29,7 @@ const sizes = {
   'celular-em-pe': Size(360, 780),
   'celular-deitado': Size(780, 360),
   'tablet-deitado': Size(1280, 800),
+  'tablet-16-9': Size(1280, 720),
 };
 
 final at = DateTime(2026, 11, 30, 14, 32);

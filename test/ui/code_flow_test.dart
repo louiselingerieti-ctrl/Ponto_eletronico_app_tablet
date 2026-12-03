@@ -259,6 +259,18 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('teclado inteiro, sem rolagem, em tela 16:9 de 1280×720', (t) async {
+    await open(t);
+    t.view.physicalSize = const Size(1280, 720);
+    await t.pump();
+    expect(find.descendant(of: find.byType(CodeFlow), matching: find.byType(Scrollable)), findsNothing, reason: 'o teclado não rola');
+    for (final f in [find.byKey(const ValueKey('digit-1')), find.byKey(const ValueKey('digit-0')), find.byKey(const ValueKey('confirm')), find.byKey(const ValueKey('erase'))]) {
+      expect(f.hitTestable(), findsOneWidget);
+      expect(t.getRect(f).bottom, lessThanOrEqualTo(720));
+    }
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('sem rosto cadastrado no tablet: o teclado do código continua lá', (t) async {
     await open(t, rosterCount: 0);
     expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);

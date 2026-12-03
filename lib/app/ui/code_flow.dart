@@ -35,6 +35,9 @@ enum _Step { keypad, confirm, capture, working }
 /// teclado de 6 dígitos → confirmar com ✓ → "Você é (nome)?" → contagem de 3 s
 /// com a câmera → foto do último quadro em que havia um rosto.
 ///
+/// O teclado nunca rola: as fileiras de teclas dividem a altura que sobra
+/// abaixo do cabeçalho, então ele cabe inteiro em qualquer tela de tablet.
+///
 /// O código digitado só vive neste widget até a conferência; nada dele é
 /// guardado. Parado por [idleTimeout] no teclado ou no "Você é?", volta ao
 /// teclado limpo (nunca ao rosto, e sem gravar nada).
@@ -207,23 +210,21 @@ class _CodeFlowState extends State<CodeFlow> {
     if (_step == _Step.capture || _step == _Step.working) return _capture(context);
     return Container(
       decoration: BoxDecoration(color: c.nav, borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
-      padding: EdgeInsets.all(l.small ? 16 : 28),
-      child: LayoutBuilder(builder: (context, box) {
-        _available = box.maxHeight;
-        final content = ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: switch (_step) {
-          _Step.keypad => _keypad(context),
-          _ => _confirm(context),
-        });
-        // Só num celular muito baixo o teclado não cabe: aí rola.
-        return Center(child: box.maxHeight < _keypadMinHeight ? SingleChildScrollView(child: content) : content);
-      }),
+      padding: EdgeInsets.all(l.small ? 12 : 20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          // Ocupa a altura do painel: o teclado reparte o espaço, sem rolagem.
+          child: SizedBox.expand(
+            child: switch (_step) {
+              _Step.keypad => _keypad(context),
+              _ => Center(child: _confirm(context)),
+            },
+          ),
+        ),
+      ),
     );
   }
-
-  /// Altura disponível para o conteúdo (define o tamanho das teclas).
-  double _available = 0;
-  static const _keypadFixed = 300.0; // título, subtítulo, campo do código e mensagem
-  static const _keypadMinHeight = _keypadFixed + 4 * 60.0;
 
   /// Vermelho legível sobre o painel escuro.
   static const _errorOnDark = Color(0xFFFF8A80);
@@ -231,40 +232,37 @@ class _CodeFlowState extends State<CodeFlow> {
   Widget _keypad(BuildContext context) {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
-    // Quatro fileiras de teclas dividem o que sobra da altura (entre 56 e 96).
-    final keyHeight = ((_available - _keypadFixed) / 4 - 12).clamp(l.small ? 48.0 : 56.0, 96.0);
     final locked = _locked;
     final canConfirm = !locked && _typed.length == 6;
 
+    // Cada tecla ocupa o espaço da sua célula (sem altura fixa, para não estourar).
     Widget key(Widget label, {VoidCallback? onTap, Key? k, Color? bg, String? semantics}) => Expanded(
           child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: SizedBox(
-              height: keyHeight,
-              child: Semantics(
-                button: true,
-                label: semantics,
-                child: OutlinedButton(
-                  key: k,
-                  onPressed: onTap,
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: bg ?? c.navActive,
-                    foregroundColor: c.navText,
-                    disabledBackgroundColor: c.navActive.withValues(alpha: .45),
-                    disabledForegroundColor: c.navMuted,
-                    side: BorderSide.none,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
-                  ),
-                  child: label,
+            padding: const EdgeInsets.all(5),
+            child: Semantics(
+              button: true,
+              label: semantics,
+              child: SizedBox.expand(child: OutlinedButton(
+                key: k,
+                onPressed: onTap,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: bg ?? c.navActive,
+                  foregroundColor: c.navText,
+                  disabledBackgroundColor: c.navActive.withValues(alpha: .45),
+                  disabledForegroundColor: c.navMuted,
+                  side: BorderSide.none,
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
                 ),
-              ),
+                child: label,
+              )),
             ),
           ),
         );
-    Widget digit(int d) => key(Text('$d', style: tText(28, weight: 700, color: c.navText)), onTap: locked ? null : () => _digit('$d'), k: ValueKey('digit-$d'));
+    Widget digit(int d) => key(Text('$d', style: tText(l.small ? 24 : 28, weight: 700, color: c.navText)), onTap: locked ? null : () => _digit('$d'), k: ValueKey('digit-$d'));
 
     final field = Container(
-      height: 64,
+      height: 56,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: c.navActive,
@@ -277,7 +275,7 @@ class _CodeFlowState extends State<CodeFlow> {
           for (var i = 0; i < 6; i++)
             Container(
               width: 34,
-              height: 44,
+              height: 40,
               margin: const EdgeInsets.symmetric(horizontal: 5),
               alignment: Alignment.center,
               decoration: BoxDecoration(border: Border(bottom: BorderSide(color: i < _typed.length ? c.navText : c.navMuted, width: 2))),
@@ -287,30 +285,28 @@ class _CodeFlowState extends State<CodeFlow> {
       ),
     );
 
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Insira seu código', textAlign: TextAlign.center, style: tText(l.small ? 24 : 30, weight: 700, color: c.navText)),
-      const SizedBox(height: 8),
-      Text('Após digitar o código, o tablet tira uma foto do seu rosto.', textAlign: TextAlign.center, style: tText(l.small ? 15 : 17, color: c.navMuted, height: 1.4)),
-      const SizedBox(height: 14),
-      Divider(height: 1, thickness: 1, color: c.navMuted.withValues(alpha: .4)),
-      const SizedBox(height: 16),
+    Widget rowOf(List<Widget> keys) => Expanded(child: Row(children: keys));
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Insira seu código', textAlign: TextAlign.center, style: tText(l.small ? 22 : 28, weight: 700, color: c.navText)),
+      const SizedBox(height: 4),
+      Text('Depois, o tablet tira uma foto do seu rosto.', textAlign: TextAlign.center, style: tText(l.small ? 14 : 16, color: c.navMuted, height: 1.3)),
+      const SizedBox(height: 10),
       field,
       SizedBox(
-        height: 40,
+        height: 30,
         child: Center(
-          child: Semantics(liveRegion: true, child: Text(_error ?? '', textAlign: TextAlign.center, style: tText(17, weight: 600, color: _errorOnDark))),
+          child: Semantics(liveRegion: true, child: Text(_error ?? '', textAlign: TextAlign.center, style: tText(16, weight: 600, color: _errorOnDark))),
         ),
       ),
-      for (final row in const [
-        [1, 2, 3],
-        [4, 5, 6],
-        [7, 8, 9],
-      ])
-        Row(children: [for (final d in row) digit(d)]),
-      Row(children: [
-        key(const Icon(Icons.close, size: 30, color: Colors.white), onTap: locked ? null : _erase, k: const ValueKey('erase'), bg: c.error, semantics: 'Apagar'),
+      // As quatro fileiras de teclas dividem o que sobra da altura.
+      rowOf([digit(1), digit(2), digit(3)]),
+      rowOf([digit(4), digit(5), digit(6)]),
+      rowOf([digit(7), digit(8), digit(9)]),
+      rowOf([
+        key(const Icon(Icons.close, size: 28, color: Colors.white), onTap: locked ? null : _erase, k: const ValueKey('erase'), bg: c.error, semantics: 'Apagar'),
         digit(0),
-        key(const Icon(Icons.check, size: 32, color: Colors.white), onTap: canConfirm ? _submit : null, k: const ValueKey('confirm'), bg: c.success, semantics: 'Confirmar código'),
+        key(const Icon(Icons.check, size: 30, color: Colors.white), onTap: canConfirm ? _submit : null, k: const ValueKey('confirm'), bg: c.success, semantics: 'Confirmar código'),
       ]),
     ]);
   }
