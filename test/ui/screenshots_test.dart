@@ -11,6 +11,7 @@ import 'package:ponto_terminal/app/ui/face_camera.dart';
 import 'package:ponto_terminal/app/ui/face_flow.dart';
 import 'package:ponto_terminal/app/ui/punch_screen.dart';
 import 'package:ponto_terminal/app/ui/settings_screen.dart';
+import 'package:ponto_terminal/features/report/application/ports/terminal_report.dart';
 import 'package:ponto_terminal/features/sync/application/ports/sync_queue.dart';
 import 'package:ponto_terminal/features/sync/domain/sync_state.dart';
 import 'package:ponto_terminal/app/ui/status_screen.dart';
@@ -21,6 +22,7 @@ import 'package:ponto_terminal/features/face/application/use_cases/code_punch.da
 import 'package:ponto_terminal/features/face/application/use_cases/recognize_and_punch.dart';
 
 import '../support/face_fixtures.dart';
+import 'fake_terminal_report.dart';
 
 /// Capturas das telas em tamanhos de celular e tablet, com as fontes reais.
 /// Só grava PNG com SCREENSHOTS_DIR definido; sempre falha se houver estouro
@@ -46,9 +48,20 @@ final screens = <String, Widget Function()>{
         readState: () => Ready(profile: profile, online: true, pendingCount: 2, clockQuality: 'TRUSTED'),
         rosterCount: () => 12,
         loadCounts: () async => const SyncCounts({SyncState.pending: 2, SyncState.acked: 118, SyncState.rejectedReview: 1}),
+        report: FakeTerminalReport(
+          general: const GeneralCounts(punches: 131, pendingPunches: 3, codes: 9),
+          punchRows: [
+            PunchRow(eventId: 'a', personId: 'p1', displayName: 'Maria Silva', occurredAt: DateTime(2026, 11, 30, 8, 2).toUtc(), state: SyncState.acked),
+            PunchRow(eventId: 'b', personId: 'p2', displayName: 'João Souza', occurredAt: DateTime(2026, 11, 30, 8, 14).toUtc(), state: SyncState.pending),
+            PunchRow(eventId: 'c', personId: 'p3', displayName: 'Ana Lima', occurredAt: DateTime(2026, 11, 30, 9, 47).toUtc(), state: SyncState.rejectedReview),
+          ],
+        ),
+        deviceId: () async => 'dev-7f3a',
+        deviceModel: 'Samsung Tab A9',
         sync: () async {},
         refresh: ChangeNotifier(),
         appVersion: '0.5.2+14',
+        today: at,
       ),
   'ponto': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED')),
   'ponto-registrado': () => punch(Ready(profile: profile, online: true, pendingCount: 1, clockQuality: 'TRUSTED'), result: PunchRegistered('Maria S.', at)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/activation/application/terminal_state.dart';
+import '../../features/report/application/ports/terminal_report.dart';
 import '../composition_root.dart' show appVersion;
 import '../face_terminal.dart';
 import '../terminal_controller.dart';
@@ -28,9 +29,10 @@ class TerminalApp extends StatelessWidget {
 }
 
 class TerminalHome extends StatelessWidget {
-  const TerminalHome({super.key, required this.controller, required this.face});
+  const TerminalHome({super.key, required this.controller, required this.face, required this.report});
   final TerminalController controller;
   final FaceTerminal face;
+  final TerminalReport report;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -39,7 +41,7 @@ class TerminalHome extends StatelessWidget {
           final s = controller.state;
           final Widget screen = switch (s) {
             NeedsActivation() || Activating() || ActivationFailed() => ActivationScreen(key: const ValueKey('activation'), state: s, onActivate: controller.activate),
-            Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face, controller: controller),
+            Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face, controller: controller, report: report),
             Blocked() || Maintenance() => BlockedScreen(key: ValueKey(s is Blocked ? 'blocked-${s.reason.name}' : 'maintenance'), state: s),
           };
           return AnimatedSwitcher(duration: TerminalMotion.of(context, TerminalMotion.base), child: screen);
@@ -51,10 +53,11 @@ class TerminalHome extends StatelessWidget {
 /// envia a foto no portal, o servidor gera o template e ele chega pelo roster.
 /// A câmera fica numa GlobalKey: reconstruir a tela não abre uma segunda câmera.
 class ReadyHome extends StatefulWidget {
-  const ReadyHome({super.key, required this.state, required this.face, required this.controller});
+  const ReadyHome({super.key, required this.state, required this.face, required this.controller, required this.report});
   final Ready state;
   final FaceTerminal face;
   final TerminalController controller;
+  final TerminalReport report;
 
   @override
   State<ReadyHome> createState() => _ReadyHomeState();
@@ -91,6 +94,9 @@ class _ReadyHomeState extends State<ReadyHome> {
         readState: () => c.state,
         rosterCount: () => f.rosterCount,
         loadCounts: c.queueCounts,
+        report: widget.report,
+        deviceId: c.deviceId,
+        deviceModel: c.deviceModel,
         sync: () async {
           await c.syncNow();
           await f.syncNow();
