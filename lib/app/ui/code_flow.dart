@@ -45,6 +45,7 @@ enum _Step { keypad, confirm, capture, working, result }
 const codeRegisteredTitle = 'Ponto registrado!';
 const codePhotoSavedText = 'Foto tirada e guardada. O RH confere a foto depois.';
 const codeNotRecordedTitle = 'O ponto NÃO foi registrado';
+const cameraOpeningText = 'Abrindo a câmera…';
 
 /// Ponto por código + foto, na forma de painel escuro (como o teclado do PIN):
 /// teclado de 4 dígitos → confirmar com ✓ → "Você é (nome)?" → contagem de 3 s
@@ -66,6 +67,7 @@ class CodeFlow extends StatefulWidget {
     this.countdown = const Duration(seconds: 3),
     this.idleTimeout = const Duration(seconds: 30),
     this.resultHold = const Duration(seconds: 5),
+    this.cameraTimeout = const Duration(seconds: 10),
   });
   final CodeActions actions;
   final Widget Function(FrameHandler onFrame) camera;
@@ -81,6 +83,9 @@ class CodeFlow extends StatefulWidget {
   /// Quanto tempo a tela de resultado (depois da foto) fica antes de voltar ao teclado.
   final Duration resultHold;
 
+  /// Se a câmera não entregar nenhum quadro nesse tempo, oferece "Tentar de novo".
+  final Duration cameraTimeout;
+
   @override
   State<CodeFlow> createState() => _CodeFlowState();
 }
@@ -95,7 +100,10 @@ class _CodeFlowState extends State<CodeFlow> {
   var _left = 0;
   AnalyzedFrame? _lastFace;
   var _noFace = false;
-  Timer? _idle, _unlock;
+  Timer? _idle, _unlock, _cameraWait;
+
+  /// A câmera da foto já entregou um quadro (está aberta). Volta a falso quando ela sai da tela.
+  var _cameraReady = false;
 
   /// Aviso neutro no teclado (conferindo, ponto já registrado); [_error] é o vermelho.
   String? _info;
@@ -117,6 +125,7 @@ class _CodeFlowState extends State<CodeFlow> {
     _timer?.cancel();
     _idle?.cancel();
     _unlock?.cancel();
+    _cameraWait?.cancel();
     super.dispose();
   }
 
@@ -132,8 +141,10 @@ class _CodeFlowState extends State<CodeFlow> {
   void _reset() {
     _timer?.cancel();
     _idle?.cancel();
+    _cameraWait?.cancel();
     if (!mounted) return;
     setState(() {
+      _cameraReady = false;
       _step = _Step.keypad;
       _typed = '';
       _entry = null;
@@ -174,7 +185,9 @@ class _CodeFlowState extends State<CodeFlow> {
     widget.onDone(out);
     _timer?.cancel();
     _idle?.cancel();
+    _cameraWait?.cancel();
     setState(() {
+      _cameraReady = false;
       _step = _Step.result;
       _outcome = out;
       _noFace = false;
@@ -243,15 +256,34 @@ class _CodeFlowState extends State<CodeFlow> {
     }
   }
 
+  /// Abre a câmera para a foto. A contagem só começa quando a câmera entrega o
+  /// primeiro quadro: abrir a câmera leva alguns segundos, e contar antes disso
+  /// fazia a primeira foto sempre falhar ("Não deu para ver seu rosto").
   void _startCapture() {
     _timer?.cancel();
     _idle?.cancel();
+    _cameraWait?.cancel();
     setState(() {
       _step = _Step.capture;
       _noFace = false;
       _lastFace = null;
       _left = widget.countdown.inSeconds;
     });
+    if (_cameraReady) {
+      _startCountdown();
+      return;
+    }
+    // A câmera não abriu: em vez de ficar preso em "Abrindo a câmera…", oferece tentar de novo.
+    _cameraWait = Timer(widget.cameraTimeout, () {
+      if (!mounted || _step != _Step.capture || _cameraReady) return;
+      _touch();
+      setState(() => _noFace = true);
+    });
+  }
+
+  void _startCountdown() {
+    _cameraWait?.cancel();
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return t.cancel();
       setState(() => _left--);
@@ -263,7 +295,13 @@ class _CodeFlowState extends State<CodeFlow> {
   }
 
   Future<void> _onFrame(AnalyzedFrame af) async {
-    if (_step == _Step.capture && !_noFace && af.faces.length == 1) _lastFace = af;
+    if (_step != _Step.capture) return;
+    if (!_cameraReady) {
+      // Primeiro quadro: a câmera está aberta, agora sim conta.
+      setState(() => _cameraReady = true);
+      if (!_noFace) _startCountdown();
+    }
+    if (!_noFace && af.faces.length == 1) _lastFace = af;
   }
 
   Future<void> _shoot() async {
@@ -484,7 +522,9 @@ class _CodeFlowState extends State<CodeFlow> {
         ? 'Registrando…'
         : _noFace
             ? noFaceText
-            : 'Olhe para a câmera — $_left';
+            : !_cameraReady
+                ? cameraOpeningText
+                : 'Olhe para a câmera — $_left';
     return ClipRRect(
       borderRadius: BorderRadius.circular(TerminalSize.radiusSurface),
       child: Stack(fit: StackFit.expand, children: [
