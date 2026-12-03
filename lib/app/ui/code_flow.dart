@@ -29,10 +29,13 @@ const codeLockedText = 'Muitas tentativas. Tente de novo em 2 minutos.';
 const noFaceText = 'Não deu para ver seu rosto, tente de novo';
 const captureUnavailableText = 'O reconhecimento facial está indisponível neste tablet. Chame o suporte.';
 
+/// Tamanho do código do terminal (4 dígitos; o servidor e o portal usam o mesmo).
+const _codeLength = 4;
+
 enum _Step { keypad, confirm, capture, working }
 
 /// Ponto por código + foto, na forma de painel escuro (como o teclado do PIN):
-/// teclado de 6 dígitos → confirmar com ✓ → "Você é (nome)?" → contagem de 3 s
+/// teclado de 4 dígitos → confirmar com ✓ → "Você é (nome)?" → contagem de 3 s
 /// com a câmera → foto do último quadro em que havia um rosto.
 ///
 /// O teclado nunca rola: as fileiras de teclas dividem a altura que sobra
@@ -124,7 +127,7 @@ class _CodeFlowState extends State<CodeFlow> {
   }
 
   void _digit(String d) {
-    if (_typed.length >= 6 || _locked) return;
+    if (_typed.length >= _codeLength || _locked) return;
     _touch();
     setState(() {
       _typed += d;
@@ -139,7 +142,7 @@ class _CodeFlowState extends State<CodeFlow> {
   }
 
   Future<void> _submit() async {
-    if (_typed.length != 6 || _locked) return;
+    if (_typed.length != _codeLength || _locked) return;
     final r = widget.actions.lookup(_typed);
     setState(() => _typed = '');
     switch (r) {
@@ -233,7 +236,7 @@ class _CodeFlowState extends State<CodeFlow> {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
     final locked = _locked;
-    final canConfirm = !locked && _typed.length == 6;
+    final canConfirm = !locked && _typed.length == _codeLength;
 
     // Cada tecla ocupa o espaço da sua célula (sem altura fixa, para não estourar).
     Widget key(Widget label, {VoidCallback? onTap, Key? k, Color? bg, String? semantics}) => Expanded(
@@ -272,7 +275,7 @@ class _CodeFlowState extends State<CodeFlow> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          for (var i = 0; i < 6; i++)
+          for (var i = 0; i < _codeLength; i++)
             Container(
               width: 34,
               height: 40,
