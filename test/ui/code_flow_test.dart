@@ -26,7 +26,7 @@ const maria = CodeEntry(
   revision: 1,
 );
 
-/// Ações falsas: '123456' é a Maria; 5 errados seguidos travam (como o CodePunch).
+/// Ações falsas: '1234' é a Maria; 5 errados seguidos travam (como o CodePunch).
 class FakeCodes {
   var misses = 0;
   final punched = <(CodeEntry, Uint8List)>[];
@@ -37,7 +37,7 @@ class FakeCodes {
         isLocked: () => misses >= 5,
         lookup: (typed) {
           if (misses >= 5) return CodeLocked(at.add(const Duration(minutes: 2)));
-          if (typed == '123456') {
+          if (typed == '1234') {
             misses = 0;
             return const CodeFound(maria);
           }
@@ -112,26 +112,26 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('teclado com 6 dígitos; errado → "Código não encontrado"', (t) async {
+  testWidgets('teclado com 4 dígitos; errado → "Código não encontrado"', (t) async {
     await open(t);
     for (var d = 0; d <= 9; d++) {
       expect(find.byKey(ValueKey('digit-$d')), findsOneWidget);
     }
-    await type(t, '999999');
+    await type(t, '9999');
     expect(find.text('Código não encontrado'), findsOneWidget);
     expect(codes.punched, isEmpty);
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('sem ✓ não confere: o código só vai ao servidor ao confirmar com 6 dígitos', (t) async {
+  testWidgets('sem ✓ não confere: o código só vai ao servidor ao confirmar com 4 dígitos', (t) async {
     await open(t);
-    for (final d in '99999'.split('')) {
+    for (final d in '999'.split('')) {
       await t.tap(find.byKey(ValueKey('digit-$d')));
       await t.pump();
     }
     await t.tap(find.byKey(const ValueKey('confirm')));
     await t.pump();
-    expect(find.text('Código não encontrado'), findsNothing, reason: 'com 5 dígitos o ✓ não confere');
+    expect(find.text('Código não encontrado'), findsNothing, reason: 'com 3 dígitos o ✓ não confere');
     await t.tap(find.byKey(const ValueKey('digit-9')));
     await t.pump();
     await t.tap(find.byKey(const ValueKey('confirm')));
@@ -143,7 +143,7 @@ void main() {
   testWidgets('5 errados → "Muitas tentativas. Tente de novo em 2 minutos."', (t) async {
     await open(t);
     for (var i = 0; i < 5; i++) {
-      await type(t, '99999$i');
+      await type(t, '999$i');
     }
     expect(find.text('Muitas tentativas. Tente de novo em 2 minutos.'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
@@ -151,7 +151,7 @@ void main() {
 
   testWidgets('certo → "Você é Maria S.?"; Não volta ao teclado sem gravar', (t) async {
     await open(t);
-    await type(t, '123456');
+    await type(t, '1234');
     expect(find.text('Você é Maria S.?'), findsOneWidget);
     await t.tap(find.text('Não'));
     await t.pump();
@@ -163,7 +163,7 @@ void main() {
 
   testWidgets('Sim abre a captura; sem rosto → "Não deu para ver seu rosto, tente de novo"; com rosto → registra', (t) async {
     await open(t);
-    await type(t, '123456');
+    await type(t, '1234');
     await t.tap(find.text('Sim'));
     await t.pump();
     expect(cam.onFrame, isNotNull, reason: 'câmera aberta para a foto');
@@ -202,7 +202,7 @@ void main() {
         code: codes.actions,
       ),
     );
-    await type(t, '123456');
+    await type(t, '1234');
     expect(find.text('Você é Maria S.?'), findsOneWidget);
     expect(find.text('Sim'), findsNothing);
     expect(find.textContaining(captureUnavailableText, findRichText: true), findsOneWidget);
@@ -213,7 +213,7 @@ void main() {
   testWidgets('pessoa já registrada há menos de 5 min → mostra o último, sem câmera', (t) async {
     await open(t);
     codes.recent = AlreadyRegistered('Maria S.', at);
-    await type(t, '123456');
+    await type(t, '1234');
     await t.pump();
     expect(find.text('Ponto já registrado — Maria S. — 08:02'), findsOneWidget);
     expect(codes.punched, isEmpty);
@@ -240,7 +240,7 @@ void main() {
   testWidgets('travado: o teclado abre já mostrando a trava e as teclas não respondem', (t) async {
     await open(t);
     for (var i = 0; i < 5; i++) {
-      await type(t, '99999$i');
+      await type(t, '999$i');
     }
     expect(find.text('Muitas tentativas. Tente de novo em 2 minutos.'), findsOneWidget);
     final key = t.widget<OutlinedButton>(find.byKey(const ValueKey('digit-1')));
