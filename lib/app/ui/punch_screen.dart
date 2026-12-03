@@ -8,6 +8,7 @@ import '../../features/face/application/use_cases/recognize_and_punch.dart';
 import 'code_flow.dart';
 import 'face_camera.dart';
 import 'face_flow.dart';
+import 'keep_screen_on.dart';
 import 'status_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -43,6 +44,7 @@ class PunchScreen extends StatefulWidget {
     this.initialResult,
     this.code,
     this.onSettings,
+    this.onKeepScreenOn = setKeepScreenOn,
   });
 
   final Ready state;
@@ -65,6 +67,9 @@ class PunchScreen extends StatefulWidget {
   /// Abre o painel de configurações (botão ao lado de "Conectado"). Null = sem o botão.
   final VoidCallback? onSettings;
 
+  /// Liga/desliga "manter a tela ligada" (botão na faixa do topo). Null = sem o botão.
+  final Future<void> Function(bool on)? onKeepScreenOn;
+
   @override
   State<PunchScreen> createState() => _PunchScreenState();
 }
@@ -72,6 +77,7 @@ class PunchScreen extends StatefulWidget {
 class _PunchScreenState extends State<PunchScreen> {
   late DateTime _now = widget.now();
   Timer? _tick, _hold;
+  var _keepAwake = false;
   LivenessCheck _live = newLivenessCheck();
   String _message = 'Olhe para o tablet';
   late RecognitionOutcome? _result = widget.initialResult;
@@ -92,6 +98,12 @@ class _PunchScreenState extends State<PunchScreen> {
   }
 
   bool get _canScan => widget.engine == FaceEngineStatus.ready && widget.rosterCount > 0;
+
+  void _toggleKeepAwake() {
+    final next = !_keepAwake;
+    setState(() => _keepAwake = next);
+    widget.onKeepScreenOn?.call(next);
+  }
 
   void _holdThenReset(Duration d) {
     _hold?.cancel();
@@ -167,7 +179,11 @@ class _PunchScreenState extends State<PunchScreen> {
         ? const StatusBadge(tone: BadgeTone.success, label: 'Conectado', onDark: true)
         : StatusBadge(tone: BadgeTone.warn, label: lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}', onDark: true);
     return TerminalPage(
-        trailing: [connection, if (widget.onSettings != null) _SettingsAction(onTap: widget.onSettings!)],
+        trailing: [
+          connection,
+          if (widget.onKeepScreenOn != null) _KeepAwakeAction(on: _keepAwake, onTap: _toggleKeepAwake),
+          if (widget.onSettings != null) _SettingsAction(onTap: widget.onSettings!),
+        ],
         child: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 840;
           final left = _left(context);
@@ -365,6 +381,36 @@ class _PunchScreenState extends State<PunchScreen> {
       padding: EdgeInsets.all(l.small ? 20 : 28),
       decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
       child: body,
+    );
+  }
+}
+
+/// Botão "Manter tela ligada" na faixa do topo: liga/desliga o FLAG_KEEP_SCREEN_ON.
+class _KeepAwakeAction extends StatelessWidget {
+  const _KeepAwakeAction({required this.on, required this.onTap});
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final label = on ? 'Tela ligada: toque para permitir que apague' : 'Manter tela ligada';
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: on ? c.success : c.navActive,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(width: 48, height: 48, child: Icon(on ? Icons.visibility : Icons.visibility_off, color: c.navText, size: 24)),
+          ),
+        ),
+      ),
     );
   }
 }
