@@ -161,6 +161,12 @@ class _PunchScreenState extends State<PunchScreen> {
     final connection = s.online
         ? const StatusBadge(tone: BadgeTone.success, label: 'Conectado', onDark: true)
         : StatusBadge(tone: BadgeTone.warn, label: lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}', onDark: true);
+    final code = widget.code;
+    // Código: a página toda (sem o painel ao lado), para o teclado e o Cancelar
+    // ficarem à vista sem rolar.
+    if (_coding && code != null) {
+      return TerminalPage(trailing: [connection], child: CodeFlow(actions: code, camera: widget.camera, onDone: _codeDone));
+    }
     return TerminalPage(
         trailing: [connection],
         child: LayoutBuilder(builder: (context, box) {
@@ -207,8 +213,6 @@ class _PunchScreenState extends State<PunchScreen> {
             ),
           ),
         );
-    final code = widget.code;
-    if (_coding && code != null) return CodeFlow(actions: code, camera: widget.camera, onDone: _codeDone);
     switch (widget.engine) {
       case FaceEngineStatus.loading:
         return card(Lucide.loaderCircle, 'Preparando o reconhecimento…', 'Isso leva alguns segundos depois de ligar o tablet.');

@@ -182,28 +182,59 @@ class _CodeFlowState extends State<CodeFlow> {
   Widget build(BuildContext context) {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
-    final Widget body = switch (_step) {
-      _Step.keypad => _keypad(context),
-      _Step.confirm => _confirm(context),
-      _Step.capture || _Step.working => _capture(context),
-    };
-    if (_step == _Step.capture || _step == _Step.working) return body;
+    if (_step == _Step.capture || _step == _Step.working) return _capture(context);
     return Container(
       decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
       padding: EdgeInsets.all(l.cardPadding),
-      child: Center(child: SingleChildScrollView(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: body))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Sempre à vista, no alto: sair do código e voltar ao rosto.
+        Align(alignment: Alignment.centerRight, child: _cancel(context)),
+        Expanded(
+          child: LayoutBuilder(builder: (context, box) {
+            _available = box.maxHeight;
+            final content = ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: switch (_step) {
+              _Step.keypad => _keypad(context),
+              _ => _confirm(context),
+            });
+            // Só num celular muito baixo o teclado não cabe: aí rola.
+            return Center(child: box.maxHeight < _keypadMinHeight ? SingleChildScrollView(child: content) : content);
+          }),
+        ),
+      ]),
     );
   }
 
-  Widget _cancel() => TextButton(onPressed: () => _done(null), child: Text('Cancelar', style: tText(18, weight: 600)));
+  /// Altura disponível para o conteúdo (define o tamanho das teclas).
+  double _available = 0;
+  static const _keypadFixed = 200.0; // título, dígitos e linha da mensagem
+  static const _keypadMinHeight = _keypadFixed + 4 * 60.0;
+
+  Widget _cancel(BuildContext context) {
+    final c = TerminalColors.of(context);
+    return SizedBox(
+      height: 52,
+      child: OutlinedButton.icon(
+        onPressed: () => _done(null),
+        icon: Icon(Icons.close, color: c.ink),
+        label: Text('Cancelar', style: tText(20, weight: 700, color: c.ink)),
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(color: c.line),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(TerminalSize.radiusButton)),
+        ),
+      ),
+    );
+  }
 
   Widget _keypad(BuildContext context) {
     final c = TerminalColors.of(context);
     final l = TerminalLayout.of(context);
+    // Quatro fileiras de teclas dividem o que sobra da altura (entre 56 e 96).
+    final keyHeight = ((_available - _keypadFixed) / 4 - 12).clamp(l.small ? 48.0 : 56.0, 96.0);
     Widget key(String label, {VoidCallback? onTap, Key? k}) => Padding(
           padding: const EdgeInsets.all(6),
           child: SizedBox(
-            height: l.small ? 56 : 68,
+            height: keyHeight,
             child: OutlinedButton(
               key: k,
               onPressed: onTap,
@@ -253,8 +284,6 @@ class _CodeFlowState extends State<CodeFlow> {
         digit(0),
         const Expanded(child: SizedBox()),
       ]),
-      const SizedBox(height: 8),
-      _cancel(),
     ]);
   }
 
