@@ -42,6 +42,7 @@ class PunchScreen extends StatefulWidget {
     this.resultHold = const Duration(seconds: 4),
     this.initialResult,
     this.code,
+    this.onSettings,
   });
 
   final Ready state;
@@ -60,6 +61,9 @@ class PunchScreen extends StatefulWidget {
 
   /// Ponto por código + foto (quem não tem rosto aqui). Null = sem o botão.
   final CodeActions? code;
+
+  /// Abre o painel de configurações (botão ao lado de "Conectado"). Null = sem o botão.
+  final VoidCallback? onSettings;
 
   @override
   State<PunchScreen> createState() => _PunchScreenState();
@@ -163,7 +167,7 @@ class _PunchScreenState extends State<PunchScreen> {
         ? const StatusBadge(tone: BadgeTone.success, label: 'Conectado', onDark: true)
         : StatusBadge(tone: BadgeTone.warn, label: lastContact == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(lastContact)}', onDark: true);
     return TerminalPage(
-        trailing: [connection],
+        trailing: [connection, if (widget.onSettings != null) _SettingsAction(onTap: widget.onSettings!)],
         child: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 840;
           final left = _left(context);
@@ -361,6 +365,30 @@ class _PunchScreenState extends State<PunchScreen> {
       padding: EdgeInsets.all(l.small ? 20 : 28),
       decoration: BoxDecoration(color: c.paper, border: Border.all(color: c.line), borderRadius: BorderRadius.circular(TerminalSize.radiusSurface)),
       child: body,
+    );
+  }
+}
+
+/// Botão de engrenagem na faixa do topo (abre o painel de configurações).
+class _SettingsAction extends StatelessWidget {
+  const _SettingsAction({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    return Semantics(
+      button: true,
+      label: 'Configurações',
+      child: Material(
+        color: c.navActive,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(width: 48, height: 48, child: Icon(Icons.settings, color: c.navText, size: 24)),
+        ),
+      ),
     );
   }
 }

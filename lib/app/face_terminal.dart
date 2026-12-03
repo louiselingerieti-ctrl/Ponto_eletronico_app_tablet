@@ -108,6 +108,17 @@ class FaceTerminal extends ChangeNotifier {
     }
   }
 
+  /// Sincronização pedida pela pessoa: baixa o roster de rostos e envia os pontos pendentes.
+  Future<void> syncNow() async {
+    if (!_active) return;
+    try {
+      await _rosterSync.run();
+    } catch (_) {
+      // Sem roster novo, segue com o que já está no tablet; o envio de pontos continua.
+    }
+    await _sendEvents();
+  }
+
   Future<FaceVector> embed(AnalyzedFrame af, FiveLandmarks landmarks) async => (await engine.embed(af.frame, landmarks)).vector;
 
   Future<RecognitionOutcome> recognize(FaceVector query) async {

@@ -177,6 +177,9 @@ class TerminalSession implements DeviceAuthorization {
     await sync();
   }
 
+  /// Contagem da fila de envio por estado (para o painel de configurações).
+  Future<SyncCounts> queueCounts() => _queue.counts();
+
   // ------------------------------------------------------------ sincronização
   /// Fala com o servidor uma vez. Devolve quando tentar de novo (`null` = parar: revogado).
   Future<Duration?> sync() => _syncing ??= _sync().whenComplete(() => _syncing = null);
