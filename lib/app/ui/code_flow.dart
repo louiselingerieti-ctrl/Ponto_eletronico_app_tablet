@@ -40,7 +40,11 @@ const captureUnavailableText = 'O reconhecimento facial está indisponível nest
 /// Tamanho do código do terminal (4 dígitos; o servidor e o portal usam o mesmo).
 const _codeLength = 4;
 
-enum _Step { keypad, confirm, capture, working }
+enum _Step { keypad, confirm, capture, working, result }
+
+const codeRegisteredTitle = 'Ponto registrado!';
+const codePhotoSavedText = 'Foto tirada e guardada. O RH confere a foto depois.';
+const codeNotRecordedTitle = 'O ponto NÃO foi registrado';
 
 /// Ponto por código + foto, na forma de painel escuro (como o teclado do PIN):
 /// teclado de 4 dígitos → confirmar com ✓ → "Você é (nome)?" → contagem de 3 s
@@ -61,6 +65,7 @@ class CodeFlow extends StatefulWidget {
     this.canCapture = true,
     this.countdown = const Duration(seconds: 3),
     this.idleTimeout = const Duration(seconds: 30),
+    this.resultHold = const Duration(seconds: 5),
   });
   final CodeActions actions;
   final Widget Function(FrameHandler onFrame) camera;
@@ -73,6 +78,9 @@ class CodeFlow extends StatefulWidget {
   final Duration countdown;
   final Duration idleTimeout;
 
+  /// Quanto tempo a tela de resultado (depois da foto) fica antes de voltar ao teclado.
+  final Duration resultHold;
+
   @override
   State<CodeFlow> createState() => _CodeFlowState();
 }
@@ -82,6 +90,7 @@ class _CodeFlowState extends State<CodeFlow> {
   var _typed = '';
   String? _error;
   CodeEntry? _entry;
+  RecognitionOutcome? _outcome;
   Timer? _timer;
   var _left = 0;
   AnalyzedFrame? _lastFace;
@@ -128,6 +137,7 @@ class _CodeFlowState extends State<CodeFlow> {
       _step = _Step.keypad;
       _typed = '';
       _entry = null;
+      _outcome = null;
       _noFace = false;
       _lastFace = null;
       _checking = false;
@@ -157,10 +167,22 @@ class _CodeFlowState extends State<CodeFlow> {
     });
   }
 
-  /// Entrega o resultado da batida à tela e volta ao teclado limpo.
+  /// Depois da foto: entrega o resultado à tela e mostra, grande, no lugar do
+  /// teclado, se deu certo ou não. Volta sozinho ao teclado em [CodeFlow.resultHold]
+  /// (ou na hora, em "Concluir").
   void _finish(RecognitionOutcome out) {
     widget.onDone(out);
-    _reset();
+    _timer?.cancel();
+    _idle?.cancel();
+    setState(() {
+      _step = _Step.result;
+      _outcome = out;
+      _noFace = false;
+      _lastFace = null;
+    });
+    _timer = Timer(widget.resultHold, () {
+      if (mounted) _reset();
+    });
   }
 
   void _digit(String d) {
@@ -202,7 +224,9 @@ class _CodeFlowState extends State<CodeFlow> {
           final recent = await widget.actions.alreadyRegistered(entry);
           if (!mounted) return;
           if (recent != null) {
-            _finish(recent);
+            // Sem foto: o aviso fica no próprio teclado, que já está pronto para a próxima pessoa.
+            widget.onDone(recent);
+            _reset();
             setState(() => _info = alreadyRegisteredText(recent.at));
             return;
           }
@@ -276,6 +300,8 @@ class _CodeFlowState extends State<CodeFlow> {
           child: SizedBox.expand(
             child: switch (_step) {
               _Step.keypad => _keypad(context),
+              // No celular o painel pode ser baixo: rola só se não couber (no tablet cabe inteiro).
+              _Step.result => Center(child: SingleChildScrollView(child: _result(context))),
               _ => Center(child: _confirm(context)),
             },
           ),
@@ -411,6 +437,44 @@ class _CodeFlowState extends State<CodeFlow> {
         ),
       ),
     ]);
+  }
+
+  /// Resultado da batida, grande, onde a pessoa está olhando. "Registrado" quer dizer
+  /// que o ponto vale: a foto ainda vai para o RH conferir (não é uma aprovação do RH).
+  Widget _result(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    final out = _outcome!;
+    final ok = out is PunchRegistered || out is AlreadyRegistered;
+    final (String title, String line, String detail) = switch (out) {
+      PunchRegistered(:final displayName, :final at) => (codeRegisteredTitle, '$displayName — ${hourMinute(at)}', codePhotoSavedText),
+      AlreadyRegistered(:final displayName, :final at) => ('Ponto já registrado', '$displayName — ${hourMinute(at)}', 'Aguarde alguns minutos para registrar de novo.'),
+      NotRecognized() => ('Não reconhecido', 'Tente de novo.', 'Se continuar, procure o RH.'),
+      PunchNotRecorded() => (codeNotRecordedTitle, 'Tente de novo.', 'Se continuar, procure o RH.'),
+    };
+    final mark = l.small ? 72.0 : 104.0;
+    return Semantics(
+      liveRegion: true,
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(
+          child: Container(
+            key: ValueKey(ok ? 'code-result-ok' : 'code-result-fail'),
+            width: mark,
+            height: mark,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: ok ? c.success : c.error),
+            child: Icon(ok ? Icons.check : Icons.close, size: mark * .62, color: Colors.white),
+          ),
+        ),
+        SizedBox(height: l.small ? 14 : 22),
+        Text(title, textAlign: TextAlign.center, style: tText(l.small ? 26 : 36, weight: 800, color: c.navText, height: 1.15)),
+        const SizedBox(height: 10),
+        Text(line, textAlign: TextAlign.center, style: tText(l.small ? 20 : 26, weight: 700, color: c.navText, height: 1.2)),
+        const SizedBox(height: 12),
+        Text(detail, textAlign: TextAlign.center, style: tText(l.lead, color: c.navMuted, height: 1.4)),
+        SizedBox(height: l.small ? 20 : 28),
+        PrimaryButton(label: 'Concluir', onPressed: _reset),
+      ]),
+    );
   }
 
   Widget _capture(BuildContext context) {
