@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/app/ui/activation_screen.dart';
+import 'package:ponto_terminal/app/ui/code_flow.dart';
 import 'package:ponto_terminal/app/ui/face_camera.dart';
 import 'package:ponto_terminal/app/ui/face_flow.dart';
 import 'package:ponto_terminal/app/ui/punch_screen.dart';
@@ -13,6 +14,7 @@ import 'package:ponto_terminal/app/ui/status_screen.dart';
 import 'package:ponto_terminal/app/ui/theme.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_profile_store.dart';
 import 'package:ponto_terminal/features/activation/application/terminal_state.dart';
+import 'package:ponto_terminal/features/face/application/use_cases/code_punch.dart';
 import 'package:ponto_terminal/features/face/application/use_cases/recognize_and_punch.dart';
 
 import '../support/face_fixtures.dart';
@@ -39,6 +41,7 @@ final screens = <String, Widget Function()>{
   'ponto': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED')),
   'ponto-registrado': () => punch(Ready(profile: profile, online: true, pendingCount: 1, clockQuality: 'TRUSTED'), result: PunchRegistered('Maria S.', at)),
   'ponto-nao-reconhecido': () => punch(Ready(profile: profile, online: false, pendingCount: 3, clockQuality: 'UNCERTAIN'), result: const NotRecognized()),
+  'ponto-codigo': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'), code: _codes),
   'ponto-sem-rosto': () => punch(Ready(profile: profile, online: true, pendingCount: 0, clockQuality: 'TRUSTED'), roster: 0),
   'revogado': () => BlockedScreen(state: Blocked(BlockedReason.revoked, profile)),
 };
@@ -83,7 +86,7 @@ void main() {
 
 Widget _camera(FrameHandler _) => const ColoredBox(color: Color(0xFF0D0E0E));
 
-Widget punch(Ready state, {RecognitionOutcome? result, int roster = 12}) => PunchScreen(
+Widget punch(Ready state, {RecognitionOutcome? result, int roster = 12, CodeActions? code}) => PunchScreen(
       state: state,
       rosterCount: roster,
       engine: FaceEngineStatus.ready,
@@ -92,4 +95,13 @@ Widget punch(Ready state, {RecognitionOutcome? result, int roster = 12}) => Punc
       recognize: (_) async => const NotRecognized(),
       now: () => at,
       initialResult: result,
+      code: code,
+    );
+
+/// Ponto por código: a tela abre no teclado (sem busca de cadastro, só para a captura).
+CodeActions get _codes => CodeActions(
+      lookup: (_) => const CodeNotFound(),
+      alreadyRegistered: (_) async => null,
+      punch: (_, _) async => const NotRecognized(),
+      jpeg: (_) async => Uint8List(0),
     );

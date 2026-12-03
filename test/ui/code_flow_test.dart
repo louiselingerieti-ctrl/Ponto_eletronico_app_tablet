@@ -59,11 +59,13 @@ CameraFrame frame() => CameraFrame(nv21: Uint8List(6), width: 2, height: 2, rota
 AnalyzedFrame withFace(int ms) => AnalyzedFrame([frontalFace()], frame(), ms);
 AnalyzedFrame noFace(int ms) => AnalyzedFrame(const [], frame(), ms);
 
+/// Digita os dígitos e confirma com ✓ (o código só é conferido ao confirmar).
 Future<void> type(WidgetTester t, String code) async {
   for (final d in code.split('')) {
     await t.tap(find.byKey(ValueKey('digit-$d')));
     await t.pump();
   }
+  await t.tap(find.byKey(const ValueKey('confirm')));
   await t.pump();
 }
 
@@ -71,6 +73,7 @@ void main() {
   late FakeCamera cam;
   late FakeCodes codes;
 
+  /// Abre a tela: como o terminal com código, ela já abre pelo teclado.
   Future<void> open(WidgetTester t, {int rosterCount = 3}) async {
     cam = FakeCamera();
     codes = FakeCodes();
@@ -87,9 +90,27 @@ void main() {
         code: codes.actions,
       ),
     );
-    await t.tap(find.text('Bater com código'));
     await t.pump();
   }
+
+  testWidgets('abre pelo teclado do código; o rosto é a segunda opção e não abre a câmera sozinho', (t) async {
+    await open(t);
+    expect(find.text('Insira seu código'), findsOneWidget);
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
+    expect(find.text('FORMAS DISPONÍVEIS PARA REGISTRO DE PONTO'), findsOneWidget, reason: 'rótulo em maiúsculas (SectionLabel)');
+    expect(cam.onFrame, isNull, reason: 'a câmera só abre quando o rosto é escolhido');
+    expect(find.text('Reconhecimento facial').hitTestable(), findsOneWidget, reason: 'a segunda opção aparece na tela de 1280×800, sem rolar');
+
+    await t.tap(find.text('Reconhecimento facial'));
+    await t.pump();
+    expect(cam.onFrame, isNotNull, reason: 'escolheu o rosto: câmera aberta');
+    expect(find.byKey(const ValueKey('digit-1')), findsNothing);
+
+    await t.tap(find.text('Código'));
+    await t.pump();
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget, reason: 'voltou ao teclado');
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('teclado com 6 dígitos; errado → "Código não encontrado"', (t) async {
     await open(t);
@@ -102,6 +123,23 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('sem ✓ não confere: o código só vai ao servidor ao confirmar com 6 dígitos', (t) async {
+    await open(t);
+    for (final d in '99999'.split('')) {
+      await t.tap(find.byKey(ValueKey('digit-$d')));
+      await t.pump();
+    }
+    await t.tap(find.byKey(const ValueKey('confirm')));
+    await t.pump();
+    expect(find.text('Código não encontrado'), findsNothing, reason: 'com 5 dígitos o ✓ não confere');
+    await t.tap(find.byKey(const ValueKey('digit-9')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('confirm')));
+    await t.pump();
+    expect(find.text('Código não encontrado'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('5 errados → "Muitas tentativas. Tente de novo em 2 minutos."', (t) async {
     await open(t);
     for (var i = 0; i < 5; i++) {
@@ -111,7 +149,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('certo → "Você é Maria S.?"; Não volta sem gravar', (t) async {
+  testWidgets('certo → "Você é Maria S.?"; Não volta ao teclado sem gravar', (t) async {
     await open(t);
     await type(t, '123456');
     expect(find.text('Você é Maria S.?'), findsOneWidget);
@@ -148,6 +186,30 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('sem reconhecimento facial disponível: confirma o nome, mas não tira a foto', (t) async {
+    cam = FakeCamera();
+    codes = FakeCodes();
+    await pump(
+      t,
+      PunchScreen(
+        state: ready,
+        rosterCount: 3,
+        engine: FaceEngineStatus.failed,
+        camera: cam.build,
+        embed: (_, _) async => syntheticVector(1),
+        recognize: (_) async => const NotRecognized(),
+        now: () => at,
+        code: codes.actions,
+      ),
+    );
+    await type(t, '123456');
+    expect(find.text('Você é Maria S.?'), findsOneWidget);
+    expect(find.text('Sim'), findsNothing);
+    expect(find.textContaining(captureUnavailableText, findRichText: true), findsOneWidget);
+    expect(cam.onFrame, isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('pessoa já registrada há menos de 5 min → mostra o último, sem câmera', (t) async {
     await open(t);
     codes.recent = AlreadyRegistered('Maria S.', at);
@@ -158,7 +220,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('parado no teclado ou no "Você é?" por 30 s → volta ao rosto sem gravar', (t) async {
+  testWidgets('parado no teclado ou no "Você é?" por 30 s → volta ao teclado limpo, sem gravar e sem abrir o rosto', (t) async {
     await open(t);
     await type(t, '12');
     await t.pump(const Duration(seconds: 29));
@@ -168,44 +230,36 @@ void main() {
     await t.pump(const Duration(seconds: 31));
     await t.pump();
     expect(find.text('Você é Maria S.?'), findsNothing);
-    expect(find.byKey(const ValueKey('digit-1')), findsNothing);
-    expect(find.text('Bater com código'), findsOneWidget);
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget, reason: 'teclado limpo, não o rosto');
+    expect(find.text('Insira seu código'), findsOneWidget);
+    expect(cam.onFrame, isNull);
     expect(codes.punched, isEmpty);
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('travado: ao reabrir o teclado já mostra a trava e as teclas não respondem', (t) async {
+  testWidgets('travado: o teclado abre já mostrando a trava e as teclas não respondem', (t) async {
     await open(t);
     for (var i = 0; i < 5; i++) {
       await type(t, '99999$i');
     }
-    await t.tap(find.text('Cancelar'));
-    await t.pump();
-    await t.tap(find.text('Bater com código'));
-    await t.pump();
     expect(find.text('Muitas tentativas. Tente de novo em 2 minutos.'), findsOneWidget);
     final key = t.widget<OutlinedButton>(find.byKey(const ValueKey('digit-1')));
     expect(key.onPressed, isNull);
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('o código ocupa a página toda: sem painel ao lado, teclado e Cancelar visíveis sem rolar', (t) async {
+  testWidgets('o teclado cabe na tela de 1280×800 sem rolar, com ✓ e ✕ à vista', (t) async {
     await open(t);
-    expect(t.getRect(find.byType(CodeFlow)).width, greaterThan(1100), reason: 'página toda, não só a área da câmera');
-    expect(find.text('Bater com código'), findsNothing, reason: 'o painel ao lado some');
-    for (final f in [find.text('Cancelar'), find.byKey(const ValueKey('digit-0')), find.byKey(const ValueKey('digit-1'))]) {
+    for (final f in [find.byKey(const ValueKey('digit-0')), find.byKey(const ValueKey('digit-1')), find.byKey(const ValueKey('confirm')), find.byKey(const ValueKey('erase'))]) {
       final r = t.getRect(f);
       expect(r.top, greaterThanOrEqualTo(0));
-      expect(r.bottom, lessThanOrEqualTo(800), reason: 'cabe na tela de 1280×800 sem rolar');
+      expect(r.bottom, lessThanOrEqualTo(800), reason: 'cabe na tela de 1280×800');
     }
-    expect(find.byType(Scrollable), findsNothing, reason: 'nada para rolar no teclado');
-    await t.tap(find.text('Cancelar'));
-    await t.pump();
-    expect(find.text('Bater com código'), findsOneWidget);
+    expect(find.text('Bater com código'), findsNothing, reason: 'o botão antigo saiu: o código é a forma principal');
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('sem rosto cadastrado no tablet: o botão do código continua lá', (t) async {
+  testWidgets('sem rosto cadastrado no tablet: o teclado do código continua lá', (t) async {
     await open(t, rosterCount: 0);
     expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
     await t.pumpWidget(const SizedBox());
