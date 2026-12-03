@@ -49,6 +49,14 @@ class CodePunch {
   static const maxMisses = 5;
   static const lockout = Duration(minutes: 2);
 
+  /// Código que não está no tablet: no máximo uma busca do roster a cada [refreshEvery]…
+  static const refreshEvery = Duration(seconds: 20);
+
+  /// …e a pessoa espera no máximo [refreshTimeout] por ela.
+  static const refreshTimeout = Duration(seconds: 8);
+
+  DateTime? _lastRefresh;
+
   final RosterCache _roster;
   final RegisterPunch _register;
   final ProvisioningStore _provisioning;
@@ -66,7 +74,8 @@ class CodePunch {
   }
 
   /// 5 códigos errados seguidos → [CodeLocked] por 2 min. Um acerto zera.
-  CodeLookup lookup(String typed) {
+  /// [countMiss] falso: não encontrado não conta como erro (a conferência ainda não acabou).
+  CodeLookup lookup(String typed, {bool countMiss = true}) {
     final now = _now();
     final until = _lockedUntil;
     if (until != null) {
@@ -75,6 +84,7 @@ class CodePunch {
     }
     final entry = _roster.codeFor(typed);
     if (entry == null) {
+      if (!countMiss) return const CodeNotFound();
       _misses++;
       if (_misses >= maxMisses) {
         _misses = 0;
@@ -84,6 +94,27 @@ class CodePunch {
     }
     _misses = 0;
     return CodeFound(entry);
+  }
+
+  /// Igual a [lookup], mas um código que não está no tablet faz buscar o roster no
+  /// servidor ([refresh]) e conferir de novo: um código liberado agora no portal
+  /// vale na hora, sem esperar a sincronização de 5 em 5 minutos. A busca acontece
+  /// no máximo a cada [refreshEvery] e espera no máximo [refreshTimeout]; sem
+  /// servidor, segue com o roster que o tablet já tem. Só a conferência final conta erro.
+  Future<CodeLookup> lookupFresh(String typed, {required Future<void> Function() refresh}) async {
+    final first = lookup(typed, countMiss: false);
+    if (first is! CodeNotFound) return first;
+    final now = _now();
+    final last = _lastRefresh;
+    if (last == null || now.difference(last).abs() >= refreshEvery) {
+      _lastRefresh = now;
+      try {
+        await refresh().timeout(refreshTimeout);
+      } catch (_) {
+        // Sem servidor ou demorou: confere com o que já está no tablet.
+      }
+    }
+    return lookup(typed);
   }
 
   /// Trava de 5 min, igual à do rosto: a UI pergunta antes de abrir a câmera.
