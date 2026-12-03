@@ -181,8 +181,9 @@ void main() {
     await t.tap(find.text('Sim'));
     await t.pump();
     expect(cam.onFrame, isNotNull, reason: 'câmera aberta para a foto');
-    expect(find.textContaining('3'), findsWidgets);
+    expect(find.text(cameraOpeningText), findsOneWidget, reason: 'a contagem só começa quando a câmera entrega o primeiro quadro');
     await cam.feed(t, [noFace(0), noFace(100)]);
+    expect(find.text('Olhe para a câmera — 3'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     await t.pump();
     expect(find.text('Não deu para ver seu rosto, tente de novo'), findsOneWidget);
@@ -224,6 +225,38 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     expect(find.text(codeRegisteredTitle), findsNothing);
     expect(find.byKey(const ValueKey('digit-1')), findsOneWidget, reason: 'pronto para a próxima pessoa');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('câmera demora a abrir: espera o primeiro quadro e a primeira foto dá certo (sem "tente de novo")', (t) async {
+    await open(t);
+    await type(t, '1234');
+    await t.tap(find.text('Sim'));
+    await t.pump();
+    // Câmera abrindo por 4 s: antes, a contagem de 3 s já tinha acabado e a foto falhava.
+    await t.pump(const Duration(seconds: 4));
+    expect(find.text(cameraOpeningText), findsOneWidget);
+    expect(find.text(noFaceText), findsNothing);
+    await cam.feed(t, [withFace(0), withFace(100)]);
+    await t.pump(const Duration(seconds: 3));
+    await t.pump();
+    await t.pump();
+    expect(find.text(noFaceText), findsNothing);
+    expect(find.text(codeRegisteredTitle), findsOneWidget);
+    expect(codes.punched, hasLength(1));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('câmera não abre em 10 s → "Tentar de novo" (não fica preso em "Abrindo a câmera…")', (t) async {
+    await open(t);
+    await type(t, '1234');
+    await t.tap(find.text('Sim'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 10));
+    await t.pump();
+    expect(find.text(noFaceText), findsOneWidget);
+    expect(find.text('Tentar de novo'), findsOneWidget);
+    expect(codes.punched, isEmpty);
     await t.pumpWidget(const SizedBox());
   });
 
