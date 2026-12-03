@@ -32,7 +32,7 @@ Future<void> main() async {
       runApp(TerminalApp(home: MaintenanceHome(code: reason)));
     case Booted(:final services):
       final controller = TerminalController(services.session);
-      final home = TerminalHome(controller: controller, face: services.face);
+      final home = TerminalHome(controller: controller, face: services.face, report: services.report);
       // Se o app fechou sozinho da última vez, mostra o motivo (o terminal não tem logcat).
       final diagnostics = Diagnostics();
       final lastExit = await diagnostics.unseenAbnormalExit();

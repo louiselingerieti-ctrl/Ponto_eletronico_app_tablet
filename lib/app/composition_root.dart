@@ -27,6 +27,8 @@ import '../features/provisioning/adapters/outbound/secure_storage_credential_sto
 import '../features/provisioning/application/ports/device_credential_store.dart';
 import '../features/punch/adapters/outbound/drift_local_event_store.dart';
 import '../features/punch/application/use_cases/register_punch.dart';
+import '../features/report/adapters/outbound/drift_terminal_report.dart';
+import '../features/report/application/ports/terminal_report.dart';
 import '../features/sync/adapters/outbound/drift_photo_queue.dart';
 import '../features/sync/adapters/outbound/drift_sync_queue.dart';
 import '../features/sync/application/ports/events_api.dart';
@@ -46,7 +48,7 @@ const apiBaseUrl = String.fromEnvironment('PONTO_API_BASE_URL', defaultValue: 'h
 
 /// Serviços prontos para a UI. Widgets só falam com estes casos de uso.
 class TerminalServices {
-  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session, this.face);
+  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session, this.face, this.report);
 
   final AppDatabase database;
   final InstanceLock lock;
@@ -54,6 +56,9 @@ class TerminalServices {
   final TerminalStartup startup;
   final TerminalSession session;
   final FaceTerminal face;
+
+  /// Leitura para o painel de configurações (só consulta).
+  final TerminalReport report;
 
   Future<void> dispose() async {
     face.dispose();
@@ -178,7 +183,7 @@ Future<BootResult> bootTerminal({
         incidents: incidents,
         codes: CodePunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
       );
-      final services = TerminalServices._(database, lock, registerPunch, startup, session, face);
+      final services = TerminalServices._(database, lock, registerPunch, startup, session, face, DriftTerminalReport(database));
       return Booted(services, await startup.run());
   }
 }

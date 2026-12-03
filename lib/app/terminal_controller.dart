@@ -39,6 +39,10 @@ class TerminalController extends ChangeNotifier with WidgetsBindingObserver {
   /// Contagem da fila de envio (painel de configurações).
   Future<SyncCounts> queueCounts() => _session.queueCounts();
 
+  /// Identificador do terminal no servidor e modelo do aparelho (painel de configurações).
+  Future<String?> deviceId() => _session.deviceId();
+  String? get deviceModel => _session.model;
+
   /// Sincronização pedida pela pessoa (botão do painel): mesma rotina do relógio interno.
   Future<void> syncNow() => _syncNow();
 
