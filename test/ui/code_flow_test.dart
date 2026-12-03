@@ -11,6 +11,7 @@ import 'package:ponto_terminal/app/ui/punch_screen.dart';
 import 'package:ponto_terminal/features/face/application/use_cases/code_punch.dart';
 import 'package:ponto_terminal/features/face/application/use_cases/recognize_and_punch.dart';
 import 'package:ponto_terminal/features/face/domain/roster.dart';
+import 'package:ponto_terminal/features/punch/application/use_cases/register_punch.dart';
 
 import '../support/face_fixtures.dart';
 import 'face_screens_test.dart' show FakeCamera, at, pump, ready;
@@ -40,6 +41,9 @@ class FakeCodes {
   /// Conferência que quebra (banco, por exemplo).
   var fail = false;
 
+  /// Resultado da gravação depois da foto (padrão: registrado).
+  RecognitionOutcome? punchResult;
+
   CodeActions get actions => CodeActions(
         isLocked: () => misses >= 5,
         lookup: (typed) {
@@ -56,7 +60,7 @@ class FakeCodes {
         alreadyRegistered: (_) async => recent,
         punch: (e, jpeg) async {
           punched.add((e, jpeg));
-          return PunchRegistered(e.displayName, at);
+          return punchResult ?? PunchRegistered(e.displayName, at);
         },
         jpeg: (f) async {
           jpegFrames.add(f);
@@ -193,6 +197,64 @@ void main() {
     expect(codes.jpegFrames, hasLength(1), reason: 'foto do último quadro com rosto');
     expect(codes.punched.single.$1.displayName, 'Maria S.');
     expect(find.text('Ponto registrado — Maria S. — 08:02'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  /// Do teclado até a gravação depois da foto, com rosto no quadro.
+  Future<void> punchWithPhoto(WidgetTester t) async {
+    await type(t, '1234');
+    await t.tap(find.text('Sim'));
+    await t.pump();
+    await cam.feed(t, [withFace(0), withFace(100)]);
+    await t.pump(const Duration(seconds: 3));
+    await t.pump();
+    await t.pump();
+  }
+
+  testWidgets('depois da foto: tela grande de "Ponto registrado!" com nome, hora e a foto para o RH; volta sozinha ao teclado', (t) async {
+    await open(t);
+    await punchWithPhoto(t);
+    expect(find.byKey(const ValueKey('code-result-ok')), findsOneWidget);
+    expect(find.text(codeRegisteredTitle), findsOneWidget);
+    expect(find.text('Maria S. — 08:02'), findsOneWidget);
+    expect(find.text(codePhotoSavedText), findsOneWidget);
+    expect(find.byKey(const ValueKey('digit-1')), findsNothing, reason: 'o resultado ocupa o lugar do teclado');
+    await t.pump(const Duration(seconds: 4));
+    expect(find.text(codeRegisteredTitle), findsOneWidget, reason: 'fica na tela tempo suficiente para ler');
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text(codeRegisteredTitle), findsNothing);
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget, reason: 'pronto para a próxima pessoa');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('"Concluir" volta ao teclado na hora', (t) async {
+    await open(t);
+    await punchWithPhoto(t);
+    await t.tap(find.text('Concluir'));
+    await t.pump();
+    expect(find.text(codeRegisteredTitle), findsNothing);
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('ponto não gravado depois da foto → tela vermelha "O ponto NÃO foi registrado"', (t) async {
+    await open(t);
+    codes.punchResult = const PunchNotRecorded(PunchRefused(PunchRefusal.invalidEvidence));
+    await punchWithPhoto(t);
+    expect(find.byKey(const ValueKey('code-result-fail')), findsOneWidget);
+    expect(find.text(codeNotRecordedTitle), findsOneWidget);
+    expect(find.text('Se continuar, procure o RH.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('tela de resultado cabe em 16:9 de 1280×720, sem rolar', (t) async {
+    await open(t);
+    t.view.physicalSize = const Size(1280, 720);
+    await t.pump();
+    await punchWithPhoto(t);
+    expect(find.text('Concluir').hitTestable(), findsOneWidget);
+    expect(t.getRect(find.text('Concluir')).bottom, lessThanOrEqualTo(720));
+    expect(t.takeException(), isNull, reason: 'sem estouro de layout');
     await t.pumpWidget(const SizedBox());
   });
 
