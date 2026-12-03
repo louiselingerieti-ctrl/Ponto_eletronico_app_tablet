@@ -35,12 +35,12 @@ class RosterCache {
   bool get isEmpty => _entries.isEmpty;
   RosterEntry? byCredential(String credentialId) => _byCredential[credentialId];
 
-  static final _sixDigits = RegExp(r'^[0-9]{6}$');
+  static final _fourDigits = RegExp(r'^[0-9]{4}$');
 
   /// Código digitado → quem é, conferindo `sha256(salt + código)` de cada
   /// código ativo. O que foi digitado não é guardado.
   CodeEntry? codeFor(String typed) {
-    if (!_sixDigits.hasMatch(typed)) return null;
+    if (!_fourDigits.hasMatch(typed)) return null;
     for (final c in _codes) {
       if (_equalHex(sha256.convert(utf8.encode(c.salt + typed)).toString(), c.codeSha256)) return c;
     }

@@ -13,7 +13,7 @@ enum PunchSourceType {
   biometric11('BIOMETRIC_1_1'),
   supervisedContingency('SUPERVISED_CONTINGENCY'),
 
-  /// Código de 6 dígitos + foto tirada na hora (quem não tem rosto aqui).
+  /// Código de 4 dígitos + foto tirada na hora (quem não tem rosto aqui).
   codeWithPhoto('CODE_WITH_PHOTO');
 
   const PunchSourceType(this.wire);
