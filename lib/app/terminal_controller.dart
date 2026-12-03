@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../features/activation/application/terminal_state.dart';
 import '../features/activation/application/use_cases/terminal_session.dart';
+import '../features/sync/application/ports/sync_queue.dart';
 
 /// Ponte entre o caso de uso e a UI: expõe o estado e agenda a próxima
 /// sincronização no prazo que o servidor (ou a falha) indicou. Ao voltar para
@@ -34,6 +35,12 @@ class TerminalController extends ChangeNotifier with WidgetsBindingObserver {
     final s = _session.state;
     if (s is Ready || s is Blocked) _schedule(TerminalSession.defaultInterval);
   }
+
+  /// Contagem da fila de envio (painel de configurações).
+  Future<SyncCounts> queueCounts() => _session.queueCounts();
+
+  /// Sincronização pedida pela pessoa (botão do painel): mesma rotina do relógio interno.
+  Future<void> syncNow() => _syncNow();
 
   Future<void> _syncNow() async {
     _next?.cancel();

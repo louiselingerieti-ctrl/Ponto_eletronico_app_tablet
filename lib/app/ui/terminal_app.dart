@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../features/activation/application/terminal_state.dart';
+import '../composition_root.dart' show appVersion;
 import '../face_terminal.dart';
 import '../terminal_controller.dart';
 import 'activation_screen.dart';
 import 'face_camera.dart';
 import 'punch_screen.dart';
+import 'settings_screen.dart';
 import 'status_screen.dart';
 import 'theme.dart';
 
@@ -37,7 +39,7 @@ class TerminalHome extends StatelessWidget {
           final s = controller.state;
           final Widget screen = switch (s) {
             NeedsActivation() || Activating() || ActivationFailed() => ActivationScreen(key: const ValueKey('activation'), state: s, onActivate: controller.activate),
-            Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face),
+            Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face, controller: controller),
             Blocked() || Maintenance() => BlockedScreen(key: ValueKey(s is Blocked ? 'blocked-${s.reason.name}' : 'maintenance'), state: s),
           };
           return AnimatedSwitcher(duration: TerminalMotion.of(context, TerminalMotion.base), child: screen);
@@ -49,9 +51,10 @@ class TerminalHome extends StatelessWidget {
 /// envia a foto no portal, o servidor gera o template e ele chega pelo roster.
 /// A câmera fica numa GlobalKey: reconstruir a tela não abre uma segunda câmera.
 class ReadyHome extends StatefulWidget {
-  const ReadyHome({super.key, required this.state, required this.face});
+  const ReadyHome({super.key, required this.state, required this.face, required this.controller});
   final Ready state;
   final FaceTerminal face;
+  final TerminalController controller;
 
   @override
   State<ReadyHome> createState() => _ReadyHomeState();
@@ -75,9 +78,28 @@ class _ReadyHomeState extends State<ReadyHome> {
             embed: f.embed,
             recognize: f.recognize,
             code: f.codeActions,
+            onSettings: _openSettings,
           );
         },
       );
+
+  void _openSettings() {
+    final c = widget.controller;
+    final f = widget.face;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => SettingsScreen(
+        readState: () => c.state,
+        rosterCount: () => f.rosterCount,
+        loadCounts: c.queueCounts,
+        sync: () async {
+          await c.syncNow();
+          await f.syncNow();
+        },
+        refresh: Listenable.merge([c, f]),
+        appVersion: appVersion,
+      ),
+    ));
+  }
 }
 
 /// Tela de manutenção antes de existir sessão (armazenamento não abriu).
