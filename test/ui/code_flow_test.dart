@@ -189,6 +189,22 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('o código ocupa a página toda: sem painel ao lado, teclado e Cancelar visíveis sem rolar', (t) async {
+    await open(t);
+    expect(t.getRect(find.byType(CodeFlow)).width, greaterThan(1100), reason: 'página toda, não só a área da câmera');
+    expect(find.text('Bater com código'), findsNothing, reason: 'o painel ao lado some');
+    for (final f in [find.text('Cancelar'), find.byKey(const ValueKey('digit-0')), find.byKey(const ValueKey('digit-1'))]) {
+      final r = t.getRect(f);
+      expect(r.top, greaterThanOrEqualTo(0));
+      expect(r.bottom, lessThanOrEqualTo(800), reason: 'cabe na tela de 1280×800 sem rolar');
+    }
+    expect(find.byType(Scrollable), findsNothing, reason: 'nada para rolar no teclado');
+    await t.tap(find.text('Cancelar'));
+    await t.pump();
+    expect(find.text('Bater com código'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('sem rosto cadastrado no tablet: o botão do código continua lá', (t) async {
     await open(t, rosterCount: 0);
     expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
