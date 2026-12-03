@@ -13,6 +13,7 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -36,6 +37,20 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         installCrashRecorder()
+        // Manter a tela ligada enquanto o terminal estiver aberto (botão na tela de ponto).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setKeepOn") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val on = call.arguments as? Boolean ?: false
+                runOnUiThread {
+                    if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                result.success(null)
+            }
         // Diagnóstico do último fechamento anormal (o app não tem acesso ao logcat):
         // o motivo que o Android guardou e, em erro Java/Kotlin, a pilha gravada antes de fechar.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DIAGNOSTICS_CHANNEL)
@@ -265,6 +280,7 @@ class MainActivity : FlutterActivity() {
         const val CLOCK_CHANNEL = "br.com.ponto.terminal/clock"
         const val KEY_CHANNEL = "br.com.ponto.terminal/device_key"
         const val DIAGNOSTICS_CHANNEL = "br.com.ponto.terminal/diagnostics"
+        const val SCREEN_CHANNEL = "br.com.ponto.terminal/screen"
         const val CRASH_FILE = "last_crash.txt"
         /** Gravado pelo plugin face_engine (FaceEnginePlugin.STEP_FILE). */
         const val STEP_FILE = "face_engine_step.txt"
