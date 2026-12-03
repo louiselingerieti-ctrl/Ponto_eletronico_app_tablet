@@ -76,7 +76,7 @@ RosterUpsertDto upsert(int n, {required int revision, int version = 1, String mo
 RosterRevokeDto revoke(int n, {required int revision, int version = 1}) => RosterRevokeDto(revision: revision, credentialId: uuid(7000, n), version: version);
 
 /// Código sintético (nunca de pessoa real). salt fixo por n.
-RosterUpsertCodeDto upsertCode(int n, {required int revision, int version = 1, String code = '123456', String companyId = companyA1}) {
+RosterUpsertCodeDto upsertCode(int n, {required int revision, int version = 1, String code = '1234', String companyId = companyA1}) {
   final salt = n.toRadixString(16).padLeft(32, '0');
   return RosterUpsertCodeDto(
     revision: revision,
@@ -289,29 +289,31 @@ void main() {
   });
 
   group('códigos', () {
-    test('snapshot com UPSERT_CODE → codeFor("123456") acha a pessoa; outro código → null', () async {
+    test('snapshot com UPSERT_CODE → codeFor("1234") acha a pessoa; outro código → null', () async {
       api.manifests[0] = manifest(revision: 6, count: 2);
       api.pages[0] = [RosterPage(items: [upsert(1, revision: 5), upsertCode(2, revision: 6)], nextCursor: null)];
       expect(await sync.run(), RosterSyncOutcome.applied);
       expect(cache.entries.map((e) => e.displayName), ['Pessoa 1'], reason: 'código não entra na galeria de rostos');
-      final hit = cache.codeFor('123456');
+      final hit = cache.codeFor('1234');
       expect(hit?.displayName, 'Pessoa 2');
       expect(hit?.codeId, uuid(8000, 2));
       expect(hit?.version, 1);
-      expect(cache.codeFor('123457'), isNull);
+      expect(cache.codeFor('1235'), isNull, reason: 'código de 4 dígitos que não é de ninguém');
+      expect(cache.codeFor('123'), isNull);
       expect(cache.codeFor('12345'), isNull);
-      expect(cache.codeFor('abcdef'), isNull);
+      expect(cache.codeFor('123456'), isNull, reason: 'o código do terminal tem 4 dígitos');
+      expect(cache.codeFor('abcd'), isNull);
     });
 
     test('REVOKE_CODE no delta → codeFor null', () async {
       api.manifests[0] = manifest(revision: 6, count: 1);
       api.pages[0] = [RosterPage(items: [upsertCode(2, revision: 6)], nextCursor: null)];
       expect(await sync.run(), RosterSyncOutcome.applied);
-      expect(cache.codeFor('123456'), isNotNull);
+      expect(cache.codeFor('1234'), isNotNull);
       api.manifests[6] = manifest(revision: 8, base: 6, count: 2);
       api.pages[6] = [RosterPage(items: [upsert(2, revision: 7), revokeCode(2, revision: 8)], nextCursor: null)];
       expect(await sync.run(), RosterSyncOutcome.applied);
-      expect(cache.codeFor('123456'), isNull);
+      expect(cache.codeFor('1234'), isNull);
       expect(await store.codes(), isEmpty);
       expect(await staged(), 0);
     });
@@ -321,10 +323,10 @@ void main() {
       api.pages[0] = [RosterPage(items: [upsertCode(2, revision: 6)], nextCursor: null)];
       await sync.run();
       api.manifests[6] = manifest(revision: 8, base: 6, count: 2);
-      api.pages[6] = [RosterPage(items: [upsertCode(2, revision: 7, version: 2, code: '654321'), revokeCode(2, revision: 8, version: 1)], nextCursor: null)];
+      api.pages[6] = [RosterPage(items: [upsertCode(2, revision: 7, version: 2, code: '6543'), revokeCode(2, revision: 8, version: 1)], nextCursor: null)];
       expect(await sync.run(), RosterSyncOutcome.applied);
-      expect(cache.codeFor('123456'), isNull);
-      expect(cache.codeFor('654321')?.version, 2);
+      expect(cache.codeFor('1234'), isNull);
+      expect(cache.codeFor('6543')?.version, 2);
     });
 
     test('código de companhia fora do escopo invalida o pacote', () async {
@@ -340,7 +342,7 @@ void main() {
       await sync.run();
       await store.discard();
       await cache.reload();
-      expect(cache.codeFor('123456'), isNull);
+      expect(cache.codeFor('1234'), isNull);
     });
   });
 }

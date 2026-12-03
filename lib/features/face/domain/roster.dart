@@ -29,7 +29,7 @@ class RosterEntry {
   final int revision;
 }
 
-/// Código de 6 dígitos de quem não tem rosto ativo neste estabelecimento. O
+/// Código de 4 dígitos de quem não tem rosto ativo neste estabelecimento. O
 /// tablet guarda só `salt` e `sha256(salt + código)`; o código em si nunca.
 class CodeEntry {
   const CodeEntry({

@@ -15,7 +15,7 @@ import '../support/fixtures.dart';
 import '../support/storage_helpers.dart';
 
 /// Código e foto sintéticos: nunca de pessoa real.
-CodeEntry syntheticCode(int n, {String code = '123456', int version = 1, int revision = 40}) {
+CodeEntry syntheticCode(int n, {String code = '1234', int version = 1, int revision = 40}) {
   final salt = n.toRadixString(16).padLeft(32, '0');
   return CodeEntry(
     codeId: uuid(8000, n),
@@ -45,7 +45,7 @@ void main() {
     h = Harness(db);
     await h.provisioning.save(syntheticProvisioning());
     final store = DriftRosterStore(db);
-    await store.stage([UpsertCode(syntheticCode(1, version: 2)), UpsertCode(syntheticCode(2, code: '222222', revision: 41))]);
+    await store.stage([UpsertCode(syntheticCode(1, version: 2)), UpsertCode(syntheticCode(2, code: '2222', revision: 41))]);
     await store.commitStaging(mode: RosterMode.snapshot, expectedApplied: 0, rosterRevision: 43, scopeRevision: 3);
     cache = RosterCache(store);
     await cache.reload();
@@ -59,7 +59,7 @@ void main() {
   Future<List<Map<String, dynamic>>> payloads() async => [for (final r in await db.select(db.punchEventsTable).get()) jsonDecode(r.canonicalPayload) as Map<String, dynamic>];
 
   test('código certo → evento CODE_WITH_PHOTO com photoSha256 da foto e foto pendente gravada', () async {
-    final found = uc.lookup('123456');
+    final found = uc.lookup('1234');
     expect(found, isA<CodeFound>());
     final entry = (found as CodeFound).entry;
     expect(entry.displayName, 'Pessoa 1');
@@ -84,22 +84,22 @@ void main() {
     for (var i = 0; i < 4; i++) {
       expect(uc.lookup('00000$i'), isA<CodeNotFound>());
     }
-    expect(uc.lookup('123456'), isA<CodeFound>(), reason: 'acerto antes do 5º zera');
+    expect(uc.lookup('1234'), isA<CodeFound>(), reason: 'acerto antes do 5º zera');
     for (var i = 0; i < 4; i++) {
       expect(uc.lookup('00000$i'), isA<CodeNotFound>());
     }
     expect(uc.locked, isFalse);
-    final locked = uc.lookup('000009');
+    final locked = uc.lookup('0009');
     expect(locked, isA<CodeLocked>().having((l) => l.until, 'until', h.now.add(const Duration(minutes: 2))));
     expect(uc.locked, isTrue, reason: 'a tela já abre mostrando a trava');
-    expect(uc.lookup('123456'), isA<CodeLocked>(), reason: 'nem o código certo passa durante a trava');
+    expect(uc.lookup('1234'), isA<CodeLocked>(), reason: 'nem o código certo passa durante a trava');
     h.now = h.now.add(const Duration(minutes: 2));
     expect(uc.locked, isFalse);
-    expect(uc.lookup('123456'), isA<CodeFound>());
+    expect(uc.lookup('1234'), isA<CodeFound>());
   });
 
   test('mesma pessoa a menos de 5 min → AlreadyRegistered e nada gravado', () async {
-    final entry = (uc.lookup('123456') as CodeFound).entry;
+    final entry = (uc.lookup('1234') as CodeFound).entry;
     expect(await uc.punch(entry, syntheticJpeg(1)), isA<PunchRegistered>());
     h.now = h.now.add(const Duration(minutes: 4));
     expect(await uc.alreadyRegistered(entry), isA<AlreadyRegistered>());
@@ -107,17 +107,17 @@ void main() {
     expect(await payloads(), hasLength(1));
     expect(await db.select(db.pendingPhotosTable).get(), hasLength(1));
     // Outra pessoa logo em seguida registra.
-    final other = (uc.lookup('222222') as CodeFound).entry;
+    final other = (uc.lookup('2222') as CodeFound).entry;
     expect(await uc.alreadyRegistered(other), isNull);
     expect(await uc.punch(other, syntheticJpeg(3)), isA<PunchRegistered>());
   });
 
   test('nada de código ou foto no payload além do hash', () async {
     final jpeg = syntheticJpeg(5);
-    final entry = (uc.lookup('123456') as CodeFound).entry;
+    final entry = (uc.lookup('1234') as CodeFound).entry;
     await uc.punch(entry, jpeg);
     final raw = (await db.select(db.punchEventsTable).getSingle()).canonicalPayload;
-    expect(raw, isNot(contains('123456')));
+    expect(raw, isNot(contains('1234')));
     expect(raw, isNot(contains(entry.salt)));
     expect(raw, isNot(contains(entry.codeSha256)));
     expect(raw, isNot(contains(base64Encode(jpeg))));
@@ -125,7 +125,7 @@ void main() {
   });
 
   test('foto vazia ou que não é JPEG → nada gravado', () async {
-    final entry = (uc.lookup('123456') as CodeFound).entry;
+    final entry = (uc.lookup('1234') as CodeFound).entry;
     expect(await uc.punch(entry, Uint8List(0)), isA<PunchNotRecorded>());
     expect(await uc.punch(entry, Uint8List.fromList([1, 2, 3, 4])), isA<PunchNotRecorded>());
     expect(await payloads(), isEmpty);
