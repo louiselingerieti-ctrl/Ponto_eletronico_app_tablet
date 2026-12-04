@@ -141,7 +141,7 @@ Future<BootResult> bootTerminal({
         api: deviceApi ?? http,
         key: deviceKey ?? AndroidKeystoreDeviceKey(),
         provisioning: provisioning,
-        profiles: profiles ?? SecureStorageProfileStore(),
+        profiles: profiles ?? SecureStorageProfileStore(logoFile: File('${dir.path}/company-logo.img')),
         queue: queue,
         clock: clock,
         clockSignals: clockSignals,

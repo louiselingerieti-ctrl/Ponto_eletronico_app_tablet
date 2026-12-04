@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/device_assertion.dart';
 
 /// API do terminal no backend (`/v1/devices/*` e `/v1/device/*`).
@@ -17,6 +19,9 @@ abstract interface class DeviceApi {
   Future<DeviceConfig> config(String accessToken);
 
   Future<HeartbeatAck> health(String accessToken, HealthReport report);
+
+  /// Logo da empresa do terminal. null = a empresa não tem logo (404).
+  Future<CompanyLogo?> companyLogo(String accessToken);
 
   /// Hora do servidor na última resposta recebida (header `Date`, inclusive em
   /// erro). `null` = ainda sem resposta. Quem chama compara com o PRÓPRIO
@@ -49,8 +54,15 @@ class DeviceConfig {
     required this.scopeRevision,
     required this.heartbeatInterval,
     required this.serverTime,
+    this.companyName = '',
+    this.companyLogoVersion,
   });
   final String deviceId, tenantId, establishmentId, establishmentName, name;
+  /// Nome da empresa ('' = servidor antigo, que ainda não manda).
+  final String companyName;
+
+  /// Versão da logo da empresa; null = sem logo.
+  final String? companyLogoVersion;
   final Set<String> companyIds;
   final int scopeRevision;
   final Duration heartbeatInterval;
@@ -112,4 +124,10 @@ class DeviceApiFailure implements Exception {
 
   @override
   String toString() => 'DeviceApiFailure($kind${code != null ? ', $code' : ''})';
+}
+
+class CompanyLogo {
+  const CompanyLogo({required this.bytes, required this.version});
+  final Uint8List bytes;
+  final String version;
 }

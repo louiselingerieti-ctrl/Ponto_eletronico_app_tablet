@@ -204,6 +204,20 @@ class TerminalSession implements DeviceAuthorization {
     }
   }
 
+  /// Logo da empresa: só baixa quando a versão do servidor muda. Falha ao baixar
+  /// não atrapalha o contato: fica a logo anterior e tenta no próximo.
+  Future<CompanyLogo?> _companyLogo(String token, DeviceConfig cfg) async {
+    final version = cfg.companyLogoVersion;
+    if (version == null) return null;
+    final saved = await _profiles.load();
+    if (saved?.logoVersion == version && saved?.logo != null) return CompanyLogo(bytes: saved!.logo!, version: version);
+    try {
+      return await _call(() => _api.companyLogo(token));
+    } on DeviceApiFailure {
+      return saved?.logo == null ? null : CompanyLogo(bytes: saved!.logo!, version: saved.logoVersion!);
+    }
+  }
+
   Future<Duration> _talk(DeviceProvisioning device, {required bool retryToken}) async {
     final token = await _ensureToken(device);
     final DeviceConfig cfg;
@@ -232,7 +246,15 @@ class TerminalSession implements DeviceAuthorization {
     final ack = await _call(() => _api.health(token, HealthReport(appVersion: appVersion, pendingCount: counts.of(SyncState.pending), clockQuality: clock.quality.wire)));
     await _trustServerTime(ack.serverTime);
 
-    final profile = DeviceProfile(name: cfg.name, establishmentName: cfg.establishmentName, lastContactAt: _now());
+    final logo = await _companyLogo(token, cfg);
+    final profile = DeviceProfile(
+      name: cfg.name,
+      establishmentName: cfg.establishmentName,
+      lastContactAt: _now(),
+      companyName: cfg.companyName,
+      logoVersion: logo?.version,
+      logo: logo?.bytes,
+    );
     await _profiles.save(profile);
     _interval = ack.nextHeartbeat > Duration.zero ? ack.nextHeartbeat : cfg.heartbeatInterval;
     _emit(await _ready(profile, online: true));
