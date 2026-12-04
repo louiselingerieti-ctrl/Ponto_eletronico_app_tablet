@@ -11,6 +11,7 @@ import 'punch_screen.dart';
 import 'settings_screen.dart';
 import 'status_screen.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// Interface pública do terminal. Não há menu nem rota administrativa: tudo se
 /// administra pelo portal. Tema segue o do sistema (claro/escuro).
@@ -44,7 +45,17 @@ class TerminalHome extends StatelessWidget {
             Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face, controller: controller, report: report),
             Blocked() || Maintenance() => BlockedScreen(key: ValueKey(s is Blocked ? 'blocked-${s.reason.name}' : 'maintenance'), state: s),
           };
-          return AnimatedSwitcher(duration: TerminalMotion.of(context, TerminalMotion.base), child: screen);
+          // Depois da ativação, as telas mostram a empresa do terminal (nome e logo).
+          final profile = switch (s) {
+            Ready(:final profile) => profile,
+            Blocked(:final profile) => profile,
+            _ => null,
+          };
+          return CompanyBrand(
+            name: profile?.companyName ?? '',
+            logo: profile?.logo,
+            child: AnimatedSwitcher(duration: TerminalMotion.of(context, TerminalMotion.base), child: screen),
+          );
         },
       );
 }

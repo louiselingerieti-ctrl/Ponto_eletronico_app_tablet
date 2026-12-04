@@ -90,6 +90,31 @@ void main() {
     expect(received.last.body, {'appVersion': '1', 'pendingCount': 2, 'clockQuality': 'TRUSTED', 'lastIncidentCodes': <String>[]});
   });
 
+  test('marca da empresa: nome e versão da logo na configuração; logo em base64; sem logo = 404 = null', () async {
+    final png = [0x89, 0x50, 0x4E, 0x47, 7];
+    var hasLogo = true;
+    respond = (req) async {
+      if (req.uri.path == '/v1/device/company-photo') {
+        await (hasLogo
+            ? json(200, {'mime': 'image/png', 'dataBase64': base64Encode(png), 'updatedAt': '2026-12-01T10:00:00.000Z'})
+            : json(404, error('company_photo_not_found')))(req);
+        return;
+      }
+      await json(200, {
+        'deviceId': 'd', 'tenantId': 't', 'companyIds': ['c'], 'establishmentId': 'e', 'establishmentName': 'Loja Centro', 'name': 'Tablet',
+        'scopeRevision': 3, 'status': 'ACTIVE', 'heartbeatIntervalSeconds': 300, 'serverTime': '2026-11-30T17:32:00.000Z',
+        'companyName': ' Loja A1 ', 'companyPhotoUpdatedAt': '2026-12-01T10:00:00.000Z',
+      })(req);
+    };
+    final cfg = await api.config('tok');
+    expect([cfg.companyName, cfg.companyLogoVersion], ['Loja A1', '2026-12-01T10:00:00.000Z']);
+    final logo = await api.companyLogo('tok');
+    expect([logo!.bytes, logo.version], [png, '2026-12-01T10:00:00.000Z']);
+    expect(received.last.headers['authorization'], 'Bearer tok');
+    hasLogo = false;
+    expect(await api.companyLogo('tok'), isNull);
+  });
+
   test('códigos de erro do backend viram casos do terminal', () async {
     final cases = {
       (404, 'activation_code_invalid'): DeviceApiFailureKind.invalidCode,

@@ -142,4 +142,15 @@ class FakeDeviceApi implements DeviceApi {
     lastHealth = report;
     return _next(healthResults, HeartbeatAck(nextHeartbeat: const Duration(minutes: 5), serverTime: serverTime));
   }
+
+  /// Logo da empresa: cada chamada leva o próximo (null = sem logo; DeviceApiFailure = falha).
+  final logoResults = <Object?>[];
+
+  @override
+  Future<CompanyLogo?> companyLogo(String accessToken) async {
+    calls.add('logo');
+    final r = logoResults.isEmpty ? null : logoResults.removeAt(0);
+    if (r is DeviceApiFailure) throw r;
+    return r as CompanyLogo?;
+  }
 }

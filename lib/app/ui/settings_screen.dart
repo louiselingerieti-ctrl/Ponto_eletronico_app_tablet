@@ -285,6 +285,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ]),
       const SizedBox(height: 24),
       _Titulo('Conexão, cadastro e envio'),
+      _Linha('Empresa', p == null || p.companyName.isEmpty ? '—' : p.companyName),
       _Linha('Unidade', p == null ? '—' : (p.establishmentName.isEmpty ? p.name : p.establishmentName)),
       _Linha('Último contato com o servidor', p?.lastContactAt == null ? 'Nunca' : '${_dd(p!.lastContactAt!.toLocal())} ${hourMinute(p.lastContactAt!.toLocal())}'),
       _Linha('Relógio', ready == null ? '—' : (_clockLabel[ready.clockQuality] ?? ready.clockQuality)),

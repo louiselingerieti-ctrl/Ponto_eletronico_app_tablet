@@ -83,7 +83,26 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
       scopeRevision: _i(j, 'scopeRevision'),
       heartbeatInterval: Duration(seconds: _i(j, 'heartbeatIntervalSeconds')),
       serverTime: _t(j, 'serverTime'),
+      // Servidor antigo não manda: fica a marca padrão.
+      companyName: j['companyName'] is String ? (j['companyName'] as String).trim() : '',
+      companyLogoVersion: j['companyPhotoUpdatedAt'] is String ? j['companyPhotoUpdatedAt'] as String : null,
     );
+  }
+
+  @override
+  Future<CompanyLogo?> companyLogo(String accessToken) async {
+    final Map<String, dynamic> j;
+    try {
+      j = await _call('GET', '/v1/device/company-photo', bearer: accessToken);
+    } on DeviceApiFailure catch (f) {
+      if (f.status == 404) return null;
+      rethrow;
+    }
+    try {
+      return CompanyLogo(bytes: base64Decode(_s(j, 'dataBase64')), version: _s(j, 'updatedAt'));
+    } on FormatException {
+      throw _contract('dataBase64');
+    }
   }
 
   @override

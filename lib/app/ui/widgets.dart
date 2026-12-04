@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
@@ -35,22 +37,64 @@ class _MarkPainter extends CustomPainter {
   bool shouldRepaint(_MarkPainter old) => false;
 }
 
-/// Marca com nome (como no portal). `onDark`: sobre a faixa escura do topo.
+/// A empresa do terminal (nome e logo), recebida do servidor depois da ativação.
+/// Sem ela (antes de ativar, ou servidor que ainda não manda) fica a marca padrão.
+class CompanyBrand extends InheritedWidget {
+  const CompanyBrand({super.key, required this.name, required this.logo, required super.child});
+  final String name;
+  final Uint8List? logo;
+
+  static CompanyBrand? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CompanyBrand>();
+
+  @override
+  bool updateShouldNotify(CompanyBrand old) => old.name != name || !identical(old.logo, logo);
+}
+
+/// Logo da empresa num quadro claro (qualquer logo fica visível, até na faixa
+/// escura). Imagem que não abre: volta para a marca padrão.
+class CompanyLogoMark extends StatelessWidget {
+  const CompanyLogoMark({super.key, required this.bytes, this.size = 40});
+  final Uint8List bytes;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(size * .08),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(size * .22)),
+          child: Image.memory(bytes, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, _, _) => BrandMark(size: size * .84)),
+        ),
+      );
+}
+
+/// Marca com nome (como no portal): a da empresa do terminal, quando já
+/// recebida; senão a padrão. `onDark`: sobre a faixa escura do topo.
 class Brand extends StatelessWidget {
   const Brand({super.key, this.onDark = false});
   final bool onDark;
+
+  static const defaultName = 'Casa do Futuro';
 
   @override
   Widget build(BuildContext context) {
     final c = TerminalColors.of(context);
     final small = TerminalLayout.of(context).small;
+    final company = CompanyBrand.maybeOf(context);
+    final name = company == null || company.name.isEmpty ? defaultName : company.name;
+    final logo = company?.logo;
+    final size = small ? 34.0 : 40.0;
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      BrandMark(size: small ? 34 : 40),
+      if (logo != null) CompanyLogoMark(bytes: logo, size: size) else BrandMark(size: size),
       const SizedBox(width: 12),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('Casa do Futuro', style: tText(small ? 15 : 17, weight: 800, color: onDark ? c.navText : c.ink, height: 1.2)),
-        Text('Terminal de ponto', style: tText(small ? 12 : 13, color: onDark ? c.navMuted : c.sub, height: 1.3)),
-      ]),
+      ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: small ? 220 : 360),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: tText(small ? 15 : 17, weight: 800, color: onDark ? c.navText : c.ink, height: 1.2)),
+          Text('Terminal de ponto', style: tText(small ? 12 : 13, color: onDark ? c.navMuted : c.sub, height: 1.3)),
+        ]),
+      ),
     ]);
   }
 }

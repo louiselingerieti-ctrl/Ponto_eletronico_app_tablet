@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_api.dart';
@@ -238,6 +239,75 @@ void main() {
       await session.sync();
       expect(api.lastHealth!.pendingCount, 1);
       expect((session.state as Ready).pendingCount, 1);
+    });
+  });
+
+  group('marca da empresa', () {
+    DeviceConfig cfg({String name = 'Loja A1', String? logo}) => DeviceConfig(
+          deviceId: FakeDeviceApi.deviceId,
+          tenantId: FakeDeviceApi.tenantId,
+          companyIds: {FakeDeviceApi.companyId},
+          establishmentId: FakeDeviceApi.establishmentId,
+          establishmentName: 'Loja Centro',
+          name: 'Tablet da recepção',
+          scopeRevision: 2,
+          heartbeatInterval: const Duration(minutes: 5),
+          serverTime: FakeDeviceApi.serverTime,
+          companyName: name,
+          companyLogoVersion: logo,
+        );
+    final png1 = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]);
+    final png2 = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 2]);
+
+    test('na ativação já traz o nome e a logo; só baixa de novo quando a logo muda', () async {
+      api.configResults.add(cfg(logo: 'v1'));
+      api.logoResults.add(CompanyLogo(bytes: png1, version: 'v1'));
+      await session.activate('K7QM-3XPA');
+      final p = (session.state as Ready).profile;
+      expect([p.companyName, p.logoVersion, p.logo], ['Loja A1', 'v1', png1]);
+      expect(profiles.profile!.logo, png1, reason: 'fica gravada para o próximo início');
+
+      api.calls.clear();
+      api.configResults.add(cfg(logo: 'v1'));
+      await session.sync();
+      expect(api.calls, isNot(contains('logo')), reason: 'mesma versão: não baixa de novo');
+      expect((session.state as Ready).profile.logo, png1);
+
+      api.configResults.add(cfg(name: 'Loja A1 Matriz', logo: 'v2'));
+      api.logoResults.add(CompanyLogo(bytes: png2, version: 'v2'));
+      await session.sync();
+      final after = (session.state as Ready).profile;
+      expect([after.companyName, after.logoVersion, after.logo], ['Loja A1 Matriz', 'v2', png2]);
+
+      api.configResults.add(cfg(logo: null));
+      await session.sync();
+      expect((session.state as Ready).profile.logo, isNull, reason: 'logo removida no portal');
+    });
+
+    test('falha ao baixar a logo não atrapalha: fica a anterior e tenta no próximo contato', () async {
+      api.configResults.add(cfg(logo: 'v1'));
+      api.logoResults.add(CompanyLogo(bytes: png1, version: 'v1'));
+      await session.activate('K7QM-3XPA');
+
+      api.configResults.add(cfg(logo: 'v2'));
+      api.logoResults.add(const DeviceApiFailure(DeviceApiFailureKind.network));
+      await session.sync();
+      final ready = session.state as Ready;
+      expect(ready.online, isTrue);
+      expect([ready.profile.logoVersion, ready.profile.logo], ['v1', png1]);
+
+      api.calls.clear();
+      api.configResults.add(cfg(logo: 'v2'));
+      api.logoResults.add(CompanyLogo(bytes: png2, version: 'v2'));
+      await session.sync();
+      expect(api.calls, contains('logo'));
+      expect((session.state as Ready).profile.logo, png2);
+    });
+
+    test('servidor que ainda não manda a empresa: fica a marca padrão, sem pedir logo', () async {
+      await session.activate('K7QM-3XPA');
+      expect((session.state as Ready).profile.companyName, '');
+      expect(api.calls, isNot(contains('logo')));
     });
   });
 }
