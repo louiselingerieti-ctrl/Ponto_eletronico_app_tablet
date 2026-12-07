@@ -33,7 +33,9 @@ class UploadRound {
 /// | 400 no lote inteiro | REJECTED_REVIEW para o lote + incidente |
 ///
 /// Depois do lote, as fotos do ponto por código cujo evento já foi aceito sobem
-/// uma a uma; foto de evento recusado é apagada sem envio.
+/// uma a uma; foto de evento recusado é apagada sem envio. Foto com 404 (o
+/// servidor não liga o evento a este terminal) espera e sai da frente das
+/// outras; depois de [photoOrphanAfter] tentando, é apagada com incidente.
 class SendPendingEvents {
   SendPendingEvents({
     required EventsApi api,
@@ -73,6 +75,19 @@ class SendPendingEvents {
 
   /// Fotos por rodada (cada uma até 200 KB).
   static const photosPerRound = 10;
+
+  /// Foto com 404 há mais tempo que isso (desde que foi tirada) é desistida.
+  static const photoOrphanAfter = Duration(days: 7);
+
+  /// Espera depois de um 404: 5 min, dobrando a cada tentativa, até 6 h.
+  static Duration photoRetryDelay(int attempts) {
+    const base = Duration(minutes: 5), cap = Duration(hours: 6);
+    final ms = base.inMilliseconds * (1 << min(attempts - 1, 20));
+    return Duration(milliseconds: min(ms, cap.inMilliseconds));
+  }
+
+  /// Fotos em espera depois de 404 (só na memória: reiniciar tenta de novo uma vez).
+  final _photoWait = <String, ({int attempts, DateTime next})>{};
 
   Future<UploadRound> _run() async {
     final round = await _sendEvents();
@@ -173,9 +188,11 @@ class SendPendingEvents {
   Future<void> _sendPhotos() async {
     final q = _photos;
     if (q == null) return;
-    for (final ph in await q.resolved(limit: photosPerRound)) {
+    final now = _now();
+    final waiting = {for (final w in _photoWait.entries) if (w.value.next.isAfter(now)) w.key};
+    for (final ph in await q.resolved(limit: photosPerRound, skip: waiting)) {
       if (!ph.eventAccepted) {
-        await q.remove(ph.eventId);
+        await _dropPhoto(q, ph.eventId);
         continue;
       }
       final PhotoUploadResult r;
@@ -186,14 +203,25 @@ class SendPendingEvents {
       }
       switch (r) {
         case PhotoUploadResult.ok:
-          await q.remove(ph.eventId);
+          await _dropPhoto(q, ph.eventId);
         case PhotoUploadResult.notFound:
-          break;
+          if (now.difference(ph.createdAt) >= photoOrphanAfter) {
+            await _dropPhoto(q, ph.eventId);
+            await _incident('PHOTO_ORPHANED');
+          } else {
+            final attempts = (_photoWait[ph.eventId]?.attempts ?? 0) + 1;
+            _photoWait[ph.eventId] = (attempts: attempts, next: now.add(photoRetryDelay(attempts)));
+          }
         case PhotoUploadResult.rejected:
-          await q.remove(ph.eventId);
+          await _dropPhoto(q, ph.eventId);
           await _incident('PHOTO_REJECTED');
       }
     }
+  }
+
+  Future<void> _dropPhoto(PhotoQueue q, String eventId) async {
+    await q.remove(eventId);
+    _photoWait.remove(eventId);
   }
 
   Future<void> _incident(String code, {String? detail}) async {

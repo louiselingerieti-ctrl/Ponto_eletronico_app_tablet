@@ -30,13 +30,14 @@ class FakeEventsApi implements EventsApi {
 
   final photos = <String>[];
   PhotoUploadResult photoResult = PhotoUploadResult.ok;
+  PhotoUploadResult Function(String eventId)? photoResultFor;
   Object? photoFail;
 
   @override
   Future<PhotoUploadResult> putEventPhoto(String accessToken, String eventId, Uint8List jpeg) async {
     photos.add(eventId);
     if (photoFail != null) throw photoFail!;
-    return photoResult;
+    return photoResultFor?.call(eventId) ?? photoResult;
   }
 }
 
@@ -172,8 +173,8 @@ void main() {
 
   group('fotos do ponto por código', () {
     final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 9, 8, 7, 6]);
-    Future<String> codePunch() async {
-      final r = syntheticRequest(person: 7);
+    Future<String> codePunch({int person = 7}) async {
+      final r = syntheticRequest(person: person);
       final out = await h.registerPunch().execute(PunchRequest(candidate: r.candidate, sourceType: r.sourceType, identification: r.identification, photoJpeg: jpeg));
       return (out as PunchRecordedLocally).committed.eventId;
     }
@@ -224,8 +225,47 @@ void main() {
       await send.run();
       expect(await pendingPhotos(), 1);
       api.photoResult = PhotoUploadResult.ok;
+      h.now = h.now.add(const Duration(hours: 2)); // passada a espera
       await send.run();
       expect(await pendingPhotos(), 0);
+    });
+
+    test('404 → espera antes de tentar a mesma foto de novo', () async {
+      final id = await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      api.photoResult = PhotoUploadResult.notFound;
+      await send.run();
+      await send.run(); // logo em seguida: não insiste
+      expect(api.photos, [id]);
+      expect(await pendingPhotos(), 1);
+    });
+
+    test('fotos com 404 não travam a fila: a foto nova sobe mesmo com 10 antigas presas', () async {
+      final stuck = <String>{};
+      for (var p = 1; p <= SendPendingEvents.photosPerRound; p++) {
+        stuck.add(await codePunch(person: p));
+        h.now = h.now.add(const Duration(seconds: 1));
+      }
+      final fresh = await codePunch(person: 99);
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      api.photoResultFor = (id) => stuck.contains(id) ? PhotoUploadResult.notFound : PhotoUploadResult.ok;
+      await send.run(); // as 10 mais antigas dão 404
+      h.now = h.now.add(const Duration(seconds: 30));
+      await send.run();
+      expect(api.photos, contains(fresh));
+      expect(await pendingPhotos(), SendPendingEvents.photosPerRound);
+    });
+
+    test('404 por mais de 7 dias → foto apagada com incidente PHOTO_ORPHANED', () async {
+      await codePunch();
+      api.respond = (b) => allAs(b, EventResultStatus.accepted);
+      api.photoResult = PhotoUploadResult.notFound;
+      await send.run();
+      expect(await pendingPhotos(), 1);
+      h.now = h.now.add(const Duration(days: 7, minutes: 1));
+      await send.run();
+      expect(await pendingPhotos(), 0);
+      expect(await incidents(), contains('PHOTO_ORPHANED'));
     });
 
     test('recusada pelo servidor (422/409) → apagada com incidente PHOTO_REJECTED, sem os bytes', () async {
