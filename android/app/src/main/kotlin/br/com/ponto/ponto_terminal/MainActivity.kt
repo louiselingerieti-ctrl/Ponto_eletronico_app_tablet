@@ -3,9 +3,12 @@ package br.com.ponto.ponto_terminal
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.os.SystemClock
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
@@ -14,6 +17,7 @@ import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -50,6 +54,54 @@ class MainActivity : FlutterActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 result.success(null)
+            }
+        // Atualização do app: pasta dos APKs, permissão "instalar apps desconhecidos"
+        // e a tela "Instalar?" do Android (a pessoa confirma).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "dir" -> result.success(File(filesDir, UPDATES_DIR).apply { mkdirs() }.absolutePath)
+                        "freeBytes" -> result.success(StatFs(filesDir.absolutePath).availableBytes)
+                        "canInstall" -> result.success(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                packageManager.canRequestPackageInstalls()
+                            } else {
+                                // Android 7: chave global "Fontes desconhecidas".
+                                @Suppress("DEPRECATION")
+                                Settings.Secure.getInt(contentResolver, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1
+                            }
+                        )
+                        "openSettings" -> {
+                            val specific = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                            } else {
+                                null
+                            }
+                            // Algumas ROMs não têm a tela específica: cai na de segurança.
+                            val intent = specific?.takeIf { it.resolveActivity(packageManager) != null }
+                                ?: Intent(Settings.ACTION_SECURITY_SETTINGS)
+                            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            result.success(null)
+                        }
+                        "install" -> {
+                            val dir = File(filesDir, UPDATES_DIR).canonicalFile
+                            val apk = File(call.argument<String>("path") ?: error("path ausente")).canonicalFile
+                            // Só APK da pasta de atualizações.
+                            if (apk.parentFile != dir || !apk.name.endsWith(".apk") || !apk.isFile) error("arquivo inválido")
+                            val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.error("UPDATE_ERROR", e.javaClass.simpleName, null)
+                }
             }
         // Diagnóstico do último fechamento anormal (o app não tem acesso ao logcat):
         // o motivo que o Android guardou e, em erro Java/Kotlin, a pilha gravada antes de fechar.
@@ -281,6 +333,8 @@ class MainActivity : FlutterActivity() {
         const val KEY_CHANNEL = "br.com.ponto.terminal/device_key"
         const val DIAGNOSTICS_CHANNEL = "br.com.ponto.terminal/diagnostics"
         const val SCREEN_CHANNEL = "br.com.ponto.terminal/screen"
+        const val UPDATE_CHANNEL = "br.com.ponto.terminal/update"
+        const val UPDATES_DIR = "updates"
         const val CRASH_FILE = "last_crash.txt"
         /** Gravado pelo plugin face_engine (FaceEnginePlugin.STEP_FILE). */
         const val STEP_FILE = "face_engine_step.txt"

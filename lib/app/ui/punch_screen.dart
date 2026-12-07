@@ -45,6 +45,8 @@ class PunchScreen extends StatefulWidget {
     this.code,
     this.onSettings,
     this.onKeepScreenOn = setKeepScreenOn,
+    this.updateReady,
+    this.onUpdate,
   });
 
   final Ready state;
@@ -66,6 +68,12 @@ class PunchScreen extends StatefulWidget {
 
   /// Abre o painel de configurações (botão ao lado de "Conectado"). Null = sem o botão.
   final VoidCallback? onSettings;
+
+  /// Versão nova já baixada e conferida (ex.: "0.5.4"). Null = sem o botão "Atualizar".
+  final String? updateReady;
+
+  /// Toque em "Atualizar": abre o instalador do Android.
+  final VoidCallback? onUpdate;
 
   /// Liga/desliga "manter a tela ligada" (botão na faixa do topo). Null = sem o botão.
   final Future<void> Function(bool on)? onKeepScreenOn;
@@ -181,6 +189,7 @@ class _PunchScreenState extends State<PunchScreen> {
     return TerminalPage(
         trailing: [
           connection,
+          if (widget.updateReady != null && widget.onUpdate != null) _UpdateAction(version: widget.updateReady!, onTap: widget.onUpdate!),
           if (widget.onKeepScreenOn != null) _KeepAwakeAction(on: _keepAwake, onTap: _toggleKeepAwake),
           if (widget.onSettings != null) _SettingsAction(onTap: widget.onSettings!),
         ],
@@ -408,6 +417,43 @@ class _KeepAwakeAction extends StatelessWidget {
             onTap: onTap,
             customBorder: const CircleBorder(),
             child: SizedBox(width: 48, height: 48, child: Icon(on ? Icons.visibility : Icons.visibility_off, color: c.navText, size: 24)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Atualizar" na faixa do topo: a versão nova já está baixada e conferida.
+/// Não interrompe quem está batendo o ponto; só instala com toque e confirmação.
+class _UpdateAction extends StatelessWidget {
+  const _UpdateAction({required this.version, required this.onTap});
+  final String version;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    return Semantics(
+      button: true,
+      label: 'Instalar a versão $version',
+      excludeSemantics: true,
+      child: Material(
+        color: c.success,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.system_update, color: c.navText, size: 22),
+                const SizedBox(width: 8),
+                Text('Atualizar', style: tText(16, weight: 700, color: c.navText)),
+              ]),
+            ),
           ),
         ),
       ),

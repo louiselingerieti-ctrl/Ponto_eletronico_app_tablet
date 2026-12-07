@@ -61,6 +61,7 @@ class SettingsScreen extends StatefulWidget {
     required this.refresh,
     required this.appVersion,
     this.today,
+    this.updateLabel,
   });
 
   /// Estado atual do terminal (ao vivo). Fora de Ready, a tela fecha sozinha.
@@ -78,6 +79,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Dia mostrado nos pontos (padrão: hoje). Usado nos testes.
   final DateTime? today;
+
+  /// Situação da atualização automática ("Em dia", "Baixando…"). Null = sem a linha.
+  final String Function()? updateLabel;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -288,6 +292,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _Linha('Empresa', p == null || p.companyName.isEmpty ? '—' : p.companyName),
       _Linha('Unidade', p == null ? '—' : (p.establishmentName.isEmpty ? p.name : p.establishmentName)),
       _Linha('Último contato com o servidor', p?.lastContactAt == null ? 'Nunca' : '${_dd(p!.lastContactAt!.toLocal())} ${hourMinute(p.lastContactAt!.toLocal())}'),
+      if (widget.updateLabel != null) _Linha('Atualização do aplicativo', widget.updateLabel!()),
       _Linha('Relógio', ready == null ? '—' : (_clockLabel[ready.clockQuality] ?? ready.clockQuality)),
       _Linha('Rostos cadastrados', '${widget.rosterCount()}'),
       _Linha('Códigos cadastrados', g == null ? '…' : '${g.codes}'),

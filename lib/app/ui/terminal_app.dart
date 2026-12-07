@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../features/activation/application/terminal_state.dart';
 import '../../features/report/application/ports/terminal_report.dart';
+import '../../features/update/application/app_updater.dart';
+import '../app_updates.dart';
 import '../composition_root.dart' show appVersion;
 import '../face_terminal.dart';
 import '../terminal_controller.dart';
@@ -30,10 +32,11 @@ class TerminalApp extends StatelessWidget {
 }
 
 class TerminalHome extends StatelessWidget {
-  const TerminalHome({super.key, required this.controller, required this.face, required this.report});
+  const TerminalHome({super.key, required this.controller, required this.face, required this.report, this.updates});
   final TerminalController controller;
   final FaceTerminal face;
   final TerminalReport report;
+  final AppUpdates? updates;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -42,7 +45,7 @@ class TerminalHome extends StatelessWidget {
           final s = controller.state;
           final Widget screen = switch (s) {
             NeedsActivation() || Activating() || ActivationFailed() => ActivationScreen(key: const ValueKey('activation'), state: s, onActivate: controller.activate),
-            Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face, controller: controller, report: report),
+            Ready() => ReadyHome(key: const ValueKey('ready'), state: s, face: face, controller: controller, report: report, updates: updates),
             Blocked() || Maintenance() => BlockedScreen(key: ValueKey(s is Blocked ? 'blocked-${s.reason.name}' : 'maintenance'), state: s),
           };
           // Depois da ativação, as telas mostram a empresa do terminal (nome e logo).
@@ -64,11 +67,12 @@ class TerminalHome extends StatelessWidget {
 /// envia a foto no portal, o servidor gera o template e ele chega pelo roster.
 /// A câmera fica numa GlobalKey: reconstruir a tela não abre uma segunda câmera.
 class ReadyHome extends StatefulWidget {
-  const ReadyHome({super.key, required this.state, required this.face, required this.controller, required this.report});
+  const ReadyHome({super.key, required this.state, required this.face, required this.controller, required this.report, this.updates});
   final Ready state;
   final FaceTerminal face;
   final TerminalController controller;
   final TerminalReport report;
+  final AppUpdates? updates;
 
   @override
   State<ReadyHome> createState() => _ReadyHomeState();
@@ -81,10 +85,12 @@ class _ReadyHomeState extends State<ReadyHome> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: widget.face,
+        listenable: Listenable.merge([widget.face, if (widget.updates != null) widget.updates!]),
         builder: (context, _) {
           final f = widget.face;
           return PunchScreen(
+            updateReady: widget.updates?.readyVersion,
+            onUpdate: widget.updates == null ? null : _installUpdate,
             state: widget.state,
             rosterCount: f.rosterCount,
             engine: f.status,
@@ -114,8 +120,59 @@ class _ReadyHomeState extends State<ReadyHome> {
         },
         refresh: Listenable.merge([c, f]),
         appVersion: appVersion,
+        updateLabel: widget.updates == null ? null : () => widget.updates!.label,
       ),
     ));
+  }
+
+  /// "Atualizar": abre o instalador; sem a permissão do Android, explica e
+  /// leva à tela onde ela é ligada (uma vez por tablet).
+  var _installing = false;
+
+  Future<void> _installUpdate() async {
+    if (_installing) return; // toque duplo não abre duas telas "Instalar?"
+    _installing = true;
+    try {
+      await _runInstall();
+    } finally {
+      _installing = false;
+    }
+  }
+
+  void _say(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 8)));
+
+  Future<void> _runInstall() async {
+    final u = widget.updates!;
+    final outcome = await u.install();
+    if (!mounted) return;
+    if (outcome == InstallOutcome.failed) {
+      _say('Não foi possível abrir a instalação. Tente de novo; se continuar, avise o RH.');
+      return;
+    }
+    if (outcome != InstallOutcome.needsPermission) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Permitir a atualização'),
+        content: const Text(
+          'Para instalar a versão nova, o Android precisa permitir que o "Terminal de ponto" instale atualizações.\n\n'
+          'Toque em "Abrir configurações", ligue a opção "Permitir desta fonte", volte e toque em "Atualizar" de novo. '
+          'Isso só é pedido uma vez neste tablet.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Agora não')),
+          FilledButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              if (!await u.openPermissionSettings() && mounted) {
+                _say('Abra as Configurações do Android › Apps › Terminal de ponto › "Instalar apps desconhecidos" e permita.');
+              }
+            },
+            child: const Text('Abrir configurações'),
+          ),
+        ],
+      ),
+    );
   }
 }
 

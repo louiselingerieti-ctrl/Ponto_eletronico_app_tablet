@@ -41,6 +41,7 @@ void main() {
           refresh: refresh,
           appVersion: '0.5.2+14',
           today: hoje,
+          updateLabel: () => 'Versão 0.5.4 pronta para instalar',
         ),
       );
 
@@ -67,6 +68,7 @@ void main() {
     expect(find.text('Samsung Tab A9'), findsOneWidget, reason: 'modelo do aparelho');
     expect(find.text('Tablet da recepção'), findsNothing, reason: 'o nome do tablet não é mais o destaque');
     expect(find.text('Loja Centro'), findsOneWidget);
+    expect(find.text('Versão 0.5.4 pronta para instalar'), findsOneWidget, reason: 'situação da atualização');
     expect(find.text('Pontos registrados'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
     expect(find.text('Pontos pendentes'), findsOneWidget);
