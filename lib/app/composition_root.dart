@@ -209,7 +209,7 @@ Future<AppUpdates?> _androidUpdates(IncidentLog incidents) async {
     final dir = await AndroidUpdateInstaller.updatesDir();
     return AppUpdates(AppUpdater(
       source: GitHubUpdateSource(repo: updateRepo, requireHttps: true),
-      store: FileUpdateStore(Directory(dir)),
+      store: FileUpdateStore(Directory(dir), freeBytes: AndroidUpdateInstaller.freeBytes),
       installer: const AndroidUpdateInstaller(),
       installedCode: buildNumberOf(appVersion)!,
       incidents: incidents,

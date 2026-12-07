@@ -116,6 +116,33 @@ void main() {
       expect(await store.isReady(m()), isFalse);
     });
 
+    test('corpo menor que o anunciado (conexão caiu) → failed, não é hash errado', () async {
+      routes['/dl/app.apk'] = () => apkBytes;
+      final store = FileUpdateStore(dir);
+      expect(await store.fetch(m(size: apkBytes.length + 10)), DownloadResult.failed);
+      expect(dir.listSync(), isEmpty);
+    });
+
+    test('servidor que aceita e não responde → failed depois do tempo limite', () async {
+      final mute = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final held = <Socket>[];
+      mute.listen(held.add); // aceita e fica calado
+      final store = FileUpdateStore(dir, responseTimeout: const Duration(milliseconds: 300));
+      final r = await store.fetch(UpdateManifest(versionCode: 24, versionName: '0.5.4', apkUrl: Uri.parse('http://127.0.0.1:${mute.port}/app.apk'), sha256: apkSha, sizeBytes: apkBytes.length));
+      expect(r, DownloadResult.failed);
+      for (final s in held) {
+        s.destroy();
+      }
+      await mute.close();
+    });
+
+    test('pouco espaço livre → noSpace, sem baixar', () async {
+      routes['/dl/app.apk'] = () => apkBytes;
+      final store = FileUpdateStore(dir, freeBytes: () async => 10);
+      expect(await store.fetch(m()), DownloadResult.noSpace);
+      expect(dir.listSync(), isEmpty);
+    });
+
     test('discardExcept apaga as outras versões', () async {
       File('${dir.path}/ponto-terminal-23.apk').writeAsStringSync('velho');
       File('${dir.path}/ponto-terminal-24.apk').writeAsStringSync('novo');

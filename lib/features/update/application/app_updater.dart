@@ -6,7 +6,7 @@ abstract interface class UpdateSource {
   Future<UpdateManifest?> latest();
 }
 
-enum DownloadResult { ok, hashMismatch, tooLarge, failed }
+enum DownloadResult { ok, hashMismatch, tooLarge, noSpace, failed }
 
 /// Onde o APK baixado fica até ser instalado (pasta privada do app).
 abstract interface class UpdateStore {
@@ -53,7 +53,7 @@ final class UpdateFailed extends UpdateStatus {
   final String code;
 }
 
-enum InstallOutcome { started, needsPermission, notReady }
+enum InstallOutcome { started, needsPermission, notReady, failed }
 
 /// Confere a versão oficial, baixa a nova em segundo plano e deixa pronta para
 /// a pessoa instalar com um toque. Nada é instalado sem confirmação.
@@ -85,6 +85,10 @@ class AppUpdater {
 
   Future<void>? _running;
 
+  /// Versão cujo arquivo publicado não bateu (hash/tamanho): não baixa de novo
+  /// a cada 6 h; só tenta outra versão.
+  int? _rejectedCode;
+
   Future<void> check() => _running ??= _check().whenComplete(() => _running = null);
 
   Future<void> _check() async {
@@ -103,6 +107,7 @@ class AppUpdater {
       _set(UpdateReady(m));
       return;
     }
+    if (m.versionCode == _rejectedCode) return;
     await _store.discardExcept(m.versionCode);
     _set(UpdateDownloading(m));
     final r = await _store.fetch(m);
@@ -110,11 +115,16 @@ class AppUpdater {
       case DownloadResult.ok:
         _set(UpdateReady(m));
       case DownloadResult.hashMismatch:
+        _rejectedCode = m.versionCode;
         await _incident('UPDATE_HASH_MISMATCH', m);
         _set(const UpdateFailed('UPDATE_HASH_MISMATCH'));
       case DownloadResult.tooLarge:
+        _rejectedCode = m.versionCode;
         await _incident('UPDATE_TOO_LARGE', m);
         _set(const UpdateFailed('UPDATE_TOO_LARGE'));
+      case DownloadResult.noSpace:
+        await _incident('UPDATE_NO_SPACE', m);
+        _set(const UpdateFailed('UPDATE_NO_SPACE'));
       case DownloadResult.failed:
         _set(const UpdateFailed('UPDATE_DOWNLOAD_FAILED')); // rede caiu no meio: tenta na próxima
     }
@@ -123,12 +133,24 @@ class AppUpdater {
   Future<InstallOutcome> install() async {
     final s = _status;
     if (s is! UpdateReady) return InstallOutcome.notReady;
-    if (!await _installer.canInstall()) return InstallOutcome.needsPermission;
-    await _installer.install(_store.pathOf(s.manifest));
-    return InstallOutcome.started;
+    try {
+      if (!await _installer.canInstall()) return InstallOutcome.needsPermission;
+      await _installer.install(_store.pathOf(s.manifest));
+      return InstallOutcome.started;
+    } catch (_) {
+      return InstallOutcome.failed;
+    }
   }
 
-  Future<void> openPermissionSettings() => _installer.openPermissionSettings();
+  /// false = a tela do Android não abriu (a UI explica o caminho manual).
+  Future<bool> openPermissionSettings() async {
+    try {
+      await _installer.openPermissionSettings();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   void _set(UpdateStatus s) {
     _status = s;

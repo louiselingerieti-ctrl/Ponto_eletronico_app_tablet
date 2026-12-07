@@ -127,10 +127,29 @@ class _ReadyHomeState extends State<ReadyHome> {
 
   /// "Atualizar": abre o instalador; sem a permissão do Android, explica e
   /// leva à tela onde ela é ligada (uma vez por tablet).
+  var _installing = false;
+
   Future<void> _installUpdate() async {
+    if (_installing) return; // toque duplo não abre duas telas "Instalar?"
+    _installing = true;
+    try {
+      await _runInstall();
+    } finally {
+      _installing = false;
+    }
+  }
+
+  void _say(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 8)));
+
+  Future<void> _runInstall() async {
     final u = widget.updates!;
     final outcome = await u.install();
-    if (outcome != InstallOutcome.needsPermission || !mounted) return;
+    if (!mounted) return;
+    if (outcome == InstallOutcome.failed) {
+      _say('Não foi possível abrir a instalação. Tente de novo; se continuar, avise o RH.');
+      return;
+    }
+    if (outcome != InstallOutcome.needsPermission) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -143,9 +162,11 @@ class _ReadyHomeState extends State<ReadyHome> {
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Agora não')),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(ctx).pop();
-              u.openPermissionSettings();
+              if (!await u.openPermissionSettings() && mounted) {
+                _say('Abra as Configurações do Android › Apps › Terminal de ponto › "Instalar apps desconhecidos" e permita.');
+              }
             },
             child: const Text('Abrir configurações'),
           ),

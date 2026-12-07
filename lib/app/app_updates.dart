@@ -26,6 +26,7 @@ class AppUpdates extends ChangeNotifier {
         NoUpdate() => 'Em dia',
         UpdateDownloading(:final manifest) => 'Baixando a versão ${manifest.versionName}…',
         UpdateReady(:final manifest) => 'Versão ${manifest.versionName} pronta para instalar',
+        UpdateFailed(code: 'UPDATE_NO_SPACE') => 'Sem espaço no tablet para baixar a versão nova',
         UpdateFailed() => 'Não foi possível baixar; tenta de novo mais tarde',
       };
 
@@ -35,7 +36,7 @@ class AppUpdates extends ChangeNotifier {
   }
 
   Future<InstallOutcome> install() => updater.install();
-  Future<void> openPermissionSettings() => updater.openPermissionSettings();
+  Future<bool> openPermissionSettings() => updater.openPermissionSettings();
 
   @override
   void dispose() {

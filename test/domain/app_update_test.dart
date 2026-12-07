@@ -50,10 +50,17 @@ class FakeInstaller implements UpdateInstaller {
   var settingsOpened = 0;
   @override
   Future<bool> canInstall() async => allowed;
+  Object? installFail, settingsFail;
   @override
-  Future<void> install(String path) async => installed.add(path);
+  Future<void> install(String path) async {
+    if (installFail != null) throw installFail!;
+    installed.add(path);
+  }
   @override
-  Future<void> openPermissionSettings() async => settingsOpened++;
+  Future<void> openPermissionSettings() async {
+    if (settingsFail != null) throw settingsFail!;
+    settingsOpened++;
+  }
 }
 
 class FakeIncidents implements IncidentLog {
@@ -128,6 +135,39 @@ void main() {
       await updater.check();
       expect(updater.status, isA<UpdateFailed>());
       expect(incidents.codes, ['UPDATE_HASH_MISMATCH']);
+    });
+
+    test('arquivo errado → não baixa de novo a mesma versão a cada 6 h', () async {
+      source.next = _m(24);
+      store.result = DownloadResult.hashMismatch;
+      await updater.check();
+      await updater.check();
+      expect(store.fetched, [24]);
+      expect(incidents.codes, ['UPDATE_HASH_MISMATCH']);
+      source.next = _m(25); // versão corrigida publicada
+      store.result = DownloadResult.ok;
+      await updater.check();
+      expect(updater.status, isA<UpdateReady>());
+    });
+
+    test('sem espaço no tablet → não baixa, incidente UPDATE_NO_SPACE', () async {
+      source.next = _m(24);
+      store.result = DownloadResult.noSpace;
+      await updater.check();
+      expect(updater.status, isA<UpdateFailed>().having((s) => s.code, 'código', 'UPDATE_NO_SPACE'));
+      expect(incidents.codes, ['UPDATE_NO_SPACE']);
+    });
+
+    test('instalador do Android falhou → failed (a tela avisa)', () async {
+      source.next = _m(24);
+      await updater.check();
+      installer.installFail = Exception('ActivityNotFound');
+      expect(await updater.install(), InstallOutcome.failed);
+    });
+
+    test('tela de permissão não abriu → false', () async {
+      installer.settingsFail = Exception('ActivityNotFound');
+      expect(await updater.openPermissionSettings(), isFalse);
     });
 
     test('sem rede → continua como estava e tenta na próxima', () async {

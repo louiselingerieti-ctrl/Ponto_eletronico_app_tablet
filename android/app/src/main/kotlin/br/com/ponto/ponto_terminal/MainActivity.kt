@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.os.SystemClock
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
@@ -61,23 +62,33 @@ class MainActivity : FlutterActivity() {
                 try {
                     when (call.method) {
                         "dir" -> result.success(File(filesDir, UPDATES_DIR).apply { mkdirs() }.absolutePath)
+                        "freeBytes" -> result.success(StatFs(filesDir.absolutePath).availableBytes)
                         "canInstall" -> result.success(
-                            Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                packageManager.canRequestPackageInstalls()
+                            } else {
+                                // Android 7: chave global "Fontes desconhecidas".
+                                @Suppress("DEPRECATION")
+                                Settings.Secure.getInt(contentResolver, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1
+                            }
                         )
                         "openSettings" -> {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                startActivity(
-                                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
+                            val specific = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                            } else {
+                                null
                             }
+                            // Algumas ROMs não têm a tela específica: cai na de segurança.
+                            val intent = specific?.takeIf { it.resolveActivity(packageManager) != null }
+                                ?: Intent(Settings.ACTION_SECURITY_SETTINGS)
+                            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             result.success(null)
                         }
                         "install" -> {
                             val dir = File(filesDir, UPDATES_DIR).canonicalFile
                             val apk = File(call.argument<String>("path") ?: error("path ausente")).canonicalFile
                             // Só APK da pasta de atualizações.
-                            if (apk.parentFile != dir || !apk.name.endsWith(".apk") || !apk.exists()) error("arquivo inválido")
+                            if (apk.parentFile != dir || !apk.name.endsWith(".apk") || !apk.isFile) error("arquivo inválido")
                             val uri = FileProvider.getUriForFile(this, "$packageName.updates", apk)
                             startActivity(
                                 Intent(Intent.ACTION_VIEW)
