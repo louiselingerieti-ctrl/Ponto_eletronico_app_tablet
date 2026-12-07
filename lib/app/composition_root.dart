@@ -33,22 +33,32 @@ import '../features/sync/adapters/outbound/drift_photo_queue.dart';
 import '../features/sync/adapters/outbound/drift_sync_queue.dart';
 import '../features/sync/application/ports/events_api.dart';
 import '../features/sync/application/use_cases/send_pending_events.dart';
+import '../features/update/adapters/android_update_installer.dart';
+import '../features/update/adapters/file_update_store.dart';
+import '../features/update/adapters/github_update_source.dart';
+import '../features/update/application/app_updater.dart';
+import '../features/update/domain/update_manifest.dart';
 import '../infrastructure/database/app_database.dart';
 import '../infrastructure/database/instance_lock.dart';
 import '../infrastructure/database/terminal_storage.dart';
+import 'app_updates.dart';
 import 'face_terminal.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
-const appVersion = '0.5.2+22';
+const appVersion = '0.5.4+24';
 
 /// Origem da API (sem `/v1`). Em desenvolvimento:
 /// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).
 const apiBaseUrl = String.fromEnvironment('PONTO_API_BASE_URL', defaultValue: 'https://api-ponto.margemshop.com.br');
 
+/// Repositório público com as releases do tablet. A atualização automática só
+/// considera a release OFICIAL (Latest) que tiver o anexo `update.json`.
+const updateRepo = 'louiselingerieti-ctrl/Ponto_eletronico_app_tablet';
+
 /// Serviços prontos para a UI. Widgets só falam com estes casos de uso.
 class TerminalServices {
-  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session, this.face, this.report);
+  TerminalServices._(this.database, this.lock, this.registerPunch, this.startup, this.session, this.face, this.report, this.updates);
 
   final AppDatabase database;
   final InstanceLock lock;
@@ -60,7 +70,11 @@ class TerminalServices {
   /// Leitura para o painel de configurações (só consulta).
   final TerminalReport report;
 
+  /// Atualização automática (só no Android). Null = desligada.
+  final AppUpdates? updates;
+
   Future<void> dispose() async {
+    updates?.dispose();
     face.dispose();
     await database.close();
     await lock.release();
@@ -183,8 +197,26 @@ Future<BootResult> bootTerminal({
         incidents: incidents,
         codes: CodePunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
       );
-      final services = TerminalServices._(database, lock, registerPunch, startup, session, face, DriftTerminalReport(database));
+      final updates = Platform.isAndroid ? await _androidUpdates(incidents) : null;
+      final services = TerminalServices._(database, lock, registerPunch, startup, session, face, DriftTerminalReport(database), updates);
       return Booted(services, await startup.run());
+  }
+}
+
+/// Atualização pela release oficial do GitHub. Falhar aqui não impede o ponto.
+Future<AppUpdates?> _androidUpdates(IncidentLog incidents) async {
+  try {
+    final dir = await AndroidUpdateInstaller.updatesDir();
+    return AppUpdates(AppUpdater(
+      source: GitHubUpdateSource(repo: updateRepo, requireHttps: true),
+      store: FileUpdateStore(Directory(dir)),
+      installer: const AndroidUpdateInstaller(),
+      installedCode: buildNumberOf(appVersion)!,
+      incidents: incidents,
+      now: DateTime.now,
+    ));
+  } catch (_) {
+    return null;
   }
 }
 

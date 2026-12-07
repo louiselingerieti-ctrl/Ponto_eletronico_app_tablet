@@ -69,6 +69,23 @@ A assinatura usa `~/.ponto-terminal/key.properties` + `ponto-terminal-release.jk
 
 > ⚠️ **Guarde uma cópia da pasta `~/.ponto-terminal` num cofre.** Perder a chave impede atualizar o app nos tablets: seria preciso desinstalar (o que apaga as marcações guardadas no aparelho) e ativar de novo.
 
+### Atualização automática nos tablets (desde a 0.5.4)
+
+O tablet confere a release **oficial** (Latest) deste repositório ao abrir e a cada 6 h. Pré-release é ignorada. Se a release tiver o anexo `update.json` com `versionCode` maior que o instalado, o tablet baixa o APK em segundo plano, confere tamanho e SHA-256 e mostra **"Atualizar"** na faixa do topo. A pessoa toca, o Android pergunta "Instalar?" e ela confirma (na primeira vez o Android pede para permitir "instalar apps desconhecidos" para o app). A ativação e os pontos guardados continuam.
+
+Para publicar uma versão para todos os tablets:
+
+1. Subir `version:` no `pubspec.yaml` **e** `appVersion` em `lib/app/composition_root.dart` (há teste que confere).
+2. `flutter build apk --release` e conferir o certificado (`apksigner verify --print-certs`, SHA-256 `05bc…7a82`).
+3. Anexar à release, além do APK e do `.sha256`, um `update.json`:
+
+   ```json
+   {"versionCode": 24, "versionName": "0.5.4", "apk": "ponto-terminal-0.5.4.apk", "sha256": "<sha256 do APK>", "sizeBytes": 205018109}
+   ```
+
+   `apk` é o NOME do anexo na mesma release. Sem `update.json` a release não é oferecida aos tablets.
+4. Publicar como **Latest** (oficial). Para testar antes num tablet só, publicar como pré-release e instalar à mão.
+
 Reinstalar o app apaga a chave do Keystore: o tablet volta para "Ativar este tablet", e o RH precisa revogar o terminal antigo e cadastrar outro.
 
 ## Versões fixadas (09/11/2026)
