@@ -1,7 +1,7 @@
 name: ponto_terminal
 description: "Terminal Android autônomo de registro de ponto (offline-first)."
 publish_to: 'none'
-version: 0.5.5+25
+version: 0.5.6+26
 
 environment:
   sdk: ^3.13.7
