@@ -43,6 +43,7 @@ import '../infrastructure/database/instance_lock.dart';
 import '../infrastructure/database/terminal_storage.dart';
 import 'app_updates.dart';
 import 'face_terminal.dart';
+import 'ui/photo_light.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
@@ -113,6 +114,8 @@ Future<BootResult> bootTerminal({
   final dir = dataDirectory ?? await getApplicationSupportDirectory();
   final lock = await InstanceLock.tryAcquire(File('${dir.path}/terminal.lock'));
   if (lock == null) return const BootBlocked('ANOTHER_INSTANCE');
+  // Preferências do tablet (luz na hora da foto). Falhar aqui não impede o ponto.
+  await photoLight.load(File('${dir.path}/terminal-prefs.json'));
 
   final storage = await openTerminalStorage(
     databaseFile: File('${dir.path}/terminal.db'),
