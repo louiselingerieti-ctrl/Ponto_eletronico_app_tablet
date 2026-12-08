@@ -44,14 +44,23 @@ class MainActivity : FlutterActivity() {
         // Manter a tela ligada enquanto o terminal estiver aberto (botão na tela de ponto).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method != "setKeepOn") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
-                }
                 val on = call.arguments as? Boolean ?: false
-                runOnUiThread {
-                    if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                when (call.method) {
+                    "setKeepOn" -> runOnUiThread {
+                        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    // Luz na hora da foto: brilho máximo só nesta janela; false volta ao do sistema.
+                    "setBoost" -> runOnUiThread {
+                        window.attributes = window.attributes.apply {
+                            screenBrightness = if (on) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                            else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                        }
+                    }
+                    else -> {
+                        result.notImplemented()
+                        return@setMethodCallHandler
+                    }
                 }
                 result.success(null)
             }

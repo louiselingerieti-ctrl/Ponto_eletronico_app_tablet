@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ponto_terminal/app/ui/photo_light.dart';
 import 'package:ponto_terminal/app/ui/settings_screen.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_profile_store.dart';
 import 'package:ponto_terminal/features/activation/application/terminal_state.dart';
@@ -25,7 +26,7 @@ void main() {
         clockQuality: 'TRUSTED',
       );
 
-  Future<void> open(WidgetTester t) => pump(
+  Future<void> open(WidgetTester t, {PhotoLightSetting? photoLight}) => pump(
         t,
         SettingsScreen(
           readState: () => state,
@@ -42,6 +43,7 @@ void main() {
           appVersion: '0.5.2+14',
           today: hoje,
           updateLabel: () => 'Versão 0.5.4 pronta para instalar',
+          photoLight: photoLight,
         ),
       );
 
@@ -164,6 +166,31 @@ void main() {
     await t.tap(find.text('Colaboradores'));
     await t.pump();
     expect(find.text('Esta parte é administrada pelo portal, com o acesso do RH.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Geral: chave "Luz na hora da foto" liga e desliga a opção do tablet', (t) async {
+    final luz = PhotoLightSetting();
+    await open(t, photoLight: luz);
+    await t.pump();
+    expect(find.text('Luz na hora da foto'), findsOneWidget);
+    final chave = find.byKey(const ValueKey('photo-light'));
+    expect(t.widget<Switch>(chave).value, isFalse);
+    await t.ensureVisible(chave);
+    await t.tap(chave);
+    await t.pump();
+    expect(luz.value, isTrue);
+    expect(t.widget<Switch>(chave).value, isTrue);
+    await t.tap(chave);
+    await t.pump();
+    expect(luz.value, isFalse);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sem a opção: a seção Câmera não aparece', (t) async {
+    await open(t);
+    await t.pump();
+    expect(find.text('Luz na hora da foto'), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
 }

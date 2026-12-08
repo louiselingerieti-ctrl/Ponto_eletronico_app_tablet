@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:face_engine/face_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'photo_light.dart';
 import 'theme.dart';
 
 /// Um quadro analisado: o que o YuNet viu e os bytes do MESMO quadro (para o
@@ -30,10 +34,26 @@ void reportFaceEngineError(Object e) {
 /// anterior ainda está sendo analisado, o novo é descartado (sem fila crescendo).
 /// Usa sempre o [onFrame] atual do widget (a mesma câmera serve o ponto e o
 /// cadastro quando o widget muda de lugar com a mesma GlobalKey).
+///
+/// Com a "luz na hora da foto" ligada ([light]), acende ao abrir e enquanto vê um
+/// rosto; apaga [lightHold] depois do último rosto: flash da câmera (se houver) e
+/// tela no brilho máximo com moldura branca.
 class FaceCamera extends StatefulWidget {
-  const FaceCamera({super.key, required this.engine, required this.onFrame});
+  const FaceCamera({
+    super.key,
+    required this.engine,
+    required this.onFrame,
+    this.light,
+    this.onScreenBoost = setScreenBoost,
+    this.lightHold = const Duration(seconds: 8),
+  });
   final FaceEngine engine;
   final FrameHandler onFrame;
+
+  /// Opção "luz na hora da foto". Null = sem luz.
+  final ValueListenable<bool>? light;
+  final Future<void> Function(bool on) onScreenBoost;
+  final Duration lightHold;
 
   @override
   State<FaceCamera> createState() => _FaceCameraState();
@@ -45,12 +65,48 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
   String? _error;
   var _busy = false, _opening = false;
   final _clock = Stopwatch()..start();
+  var _lit = false;
+  Timer? _lightOff;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.light?.addListener(_onLightOption);
     _open();
+  }
+
+  @override
+  void didUpdateWidget(FaceCamera old) {
+    super.didUpdateWidget(old);
+    if (old.light != widget.light) {
+      old.light?.removeListener(_onLightOption);
+      widget.light?.addListener(_onLightOption);
+      _onLightOption();
+    }
+  }
+
+  bool get _lightWanted => widget.light?.value ?? false;
+
+  void _onLightOption() => _lightWanted ? _kickLight() : _setLit(false);
+
+  /// Acende (se a opção estiver ligada) e adia o apagar para [FaceCamera.lightHold] a partir de agora.
+  void _kickLight() {
+    if (!_lightWanted || !mounted || _controller == null) return;
+    _lightOff?.cancel();
+    _lightOff = Timer(widget.lightHold, () => _setLit(false));
+    _setLit(true);
+  }
+
+  void _setLit(bool on) {
+    if (!on) _lightOff?.cancel();
+    if (_lit == on || !mounted) return;
+    _lit = on;
+    widget.onScreenBoost(on);
+    // Lanterna da câmera: sem flash no aparelho, o plugin ignora (a tela ilumina).
+    final c = _controller;
+    if (c != null && c.value.isInitialized) c.setFlashMode(on ? FlashMode.torch : FlashMode.off).catchError((_) {});
+    setState(() {});
   }
 
   Future<void> _open() async {
@@ -71,6 +127,7 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
         _controller = c;
         _error = null;
       });
+      _kickLight();
     } on CameraException catch (e) {
       if (mounted) setState(() => _error = e.code == 'CameraAccessDenied' || e.code == 'CameraAccessDeniedWithoutPrompt' ? 'Permita o uso da câmera nas configurações do Android.' : 'Câmera indisponível (${e.code}).');
     } finally {
@@ -99,6 +156,7 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
       final frame = CameraFrame(nv21: _tightNv21(image), width: image.width, height: image.height, rotation: _rotation());
       final at = _clock.elapsedMilliseconds;
       final d = await widget.engine.detect(frame);
+      if (d.observations.isNotEmpty) _kickLight();
       if (mounted) await widget.onFrame(AnalyzedFrame(d.observations, frame, at));
     } catch (e) {
       // Quadro perdido não para o terminal (e nada do quadro vai para log); o erro do
@@ -129,6 +187,7 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final c = _controller;
     if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      _setLit(false);
       if (c == null) return;
       _controller = null;
       c.dispose();
@@ -141,6 +200,9 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.light?.removeListener(_onLightOption);
+    _lightOff?.cancel();
+    if (_lit) widget.onScreenBoost(false); // o flash apaga junto com a câmera
     _controller?.dispose();
     super.dispose();
   }
@@ -154,9 +216,16 @@ class _FaceCameraState extends State<FaceCamera> with WidgetsBindingObserver {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return ColoredBox(color: c.camera, child: const SizedBox.expand());
     // CameraPreview já ajusta proporção e orientação; cobre o painel sem distorcer.
-    return ColoredBox(
-      color: c.camera,
-      child: ClipRect(child: Center(child: CameraPreview(controller))),
-    );
+    // Luz acesa: moldura branca em volta da imagem (a tela vira a luz do rosto).
+    return LayoutBuilder(builder: (context, box) {
+      final frame = _lit ? (box.biggest.shortestSide * .12).clamp(24.0, 80.0) : 0.0;
+      return AnimatedContainer(
+        key: const ValueKey('camera-light'),
+        duration: TerminalMotion.of(context, TerminalMotion.base),
+        color: _lit ? Colors.white : c.camera,
+        padding: EdgeInsets.all(frame),
+        child: ColoredBox(color: c.camera, child: ClipRect(child: Center(child: CameraPreview(controller)))),
+      );
+    });
   }
 }

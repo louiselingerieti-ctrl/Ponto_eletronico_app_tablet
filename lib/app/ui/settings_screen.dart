@@ -4,6 +4,7 @@ import '../../features/activation/application/terminal_state.dart';
 import '../../features/report/application/ports/terminal_report.dart';
 import '../../features/sync/application/ports/sync_queue.dart';
 import '../../features/sync/domain/sync_state.dart';
+import 'photo_light.dart';
 import 'status_screen.dart' show hourMinute;
 import 'theme.dart';
 import 'widgets.dart';
@@ -62,6 +63,7 @@ class SettingsScreen extends StatefulWidget {
     required this.appVersion,
     this.today,
     this.updateLabel,
+    this.photoLight,
   });
 
   /// Estado atual do terminal (ao vivo). Fora de Ready, a tela fecha sozinha.
@@ -82,6 +84,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Situação da atualização automática ("Em dia", "Baixando…"). Null = sem a linha.
   final String Function()? updateLabel;
+
+  /// Opção "luz na hora da foto" (guardada no tablet). Null = sem a seção.
+  final PhotoLightSetting? photoLight;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -287,6 +292,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _Info('Pontos registrados', g == null ? '…' : '${g.punches}'),
         _Info('Pontos pendentes', g == null ? '…' : '${g.pendingPunches}'),
       ]),
+      if (widget.photoLight != null) ...[
+        const SizedBox(height: 24),
+        _Titulo('Câmera'),
+        _LuzNaFoto(setting: widget.photoLight!),
+      ],
       const SizedBox(height: 24),
       _Titulo('Conexão, cadastro e envio'),
       _Linha('Empresa', p == null || p.companyName.isEmpty ? '—' : p.companyName),
@@ -467,6 +477,40 @@ class _Info extends StatelessWidget {
         const SizedBox(height: 4),
         Text(valor, style: tText(18, weight: 700, color: c.ink)),
       ]),
+    );
+  }
+}
+
+/// Chave "Luz na hora da foto": vale já e fica guardada neste tablet.
+class _LuzNaFoto extends StatelessWidget {
+  const _LuzNaFoto({required this.setting});
+  final PhotoLightSetting setting;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final l = TerminalLayout.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: setting,
+      builder: (context, on, _) => MergeSemantics(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Icon(on ? Icons.flash_on : Icons.flash_off, size: 28, color: on ? c.orange : c.sub),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Luz na hora da foto', style: tText(l.small ? 16 : 18, weight: 700, color: c.ink)),
+              const SizedBox(height: 4),
+              Text(
+                'Acende o flash da câmera (se o tablet tiver) e deixa a tela no brilho máximo, com uma moldura branca, '
+                'enquanto a câmera vê um rosto. Bom para lugares escuros. Fica salvo neste tablet.',
+                style: tText(l.small ? 14 : 15, color: c.sub, height: 1.4),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Switch(key: const ValueKey('photo-light'), value: on, onChanged: setting.set),
+        ]),
+      ),
     );
   }
 }
