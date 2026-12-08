@@ -254,6 +254,7 @@ class TerminalSession implements DeviceAuthorization {
       companyName: cfg.companyName,
       logoVersion: logo?.version,
       logo: logo?.bytes,
+      settingsPin: cfg.settingsPin,
     );
     await _profiles.save(profile);
     _interval = ack.nextHeartbeat > Duration.zero ? ack.nextHeartbeat : cfg.heartbeatInterval;

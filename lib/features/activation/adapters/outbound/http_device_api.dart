@@ -9,6 +9,7 @@ import '../../../face/domain/roster.dart';
 import '../../../sync/application/ports/events_api.dart';
 import '../../../sync/application/ports/sync_queue.dart';
 import '../../domain/device_assertion.dart';
+import '../../domain/settings_pin.dart';
 
 /// Cliente HTTP do contrato do terminal (backend `device.contracts.ts`).
 /// Só HTTPS, salvo o próprio computador ou o emulador (10.0.2.2) em desenvolvimento.
@@ -86,6 +87,8 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
       // Servidor antigo não manda: fica a marca padrão.
       companyName: j['companyName'] is String ? (j['companyName'] as String).trim() : '',
       companyLogoVersion: j['companyPhotoUpdatedAt'] is String ? j['companyPhotoUpdatedAt'] as String : null,
+      // Ausente (servidor antigo), null ou fora do formato: Configurações fechadas.
+      settingsPin: SettingsPin.fromJson(j['settingsPin']),
     );
   }
 

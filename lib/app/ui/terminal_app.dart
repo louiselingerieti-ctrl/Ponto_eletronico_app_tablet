@@ -11,6 +11,7 @@ import 'activation_screen.dart';
 import 'face_camera.dart';
 import 'photo_light.dart';
 import 'punch_screen.dart';
+import 'settings_pin_gate.dart';
 import 'settings_screen.dart';
 import 'status_screen.dart';
 import 'theme.dart';
@@ -104,7 +105,27 @@ class _ReadyHomeState extends State<ReadyHome> {
         },
       );
 
-  void _openSettings() {
+  /// PIN da empresa (definido no portal) antes das Configurações e do "Atualizar".
+  Future<bool> _askPin(String purpose) {
+    final s = widget.controller.state;
+    return askSettingsPin(
+      context,
+      pin: s is Ready ? s.profile.settingsPin : null,
+      purpose: purpose,
+      onEvent: (code, detail) => widget.face.logEvent(code, detail: detail),
+    );
+  }
+
+  var _asking = false;
+
+  Future<void> _openSettings() async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      if (!await _askPin('as Configurações') || !mounted) return;
+    } finally {
+      _asking = false;
+    }
     final c = widget.controller;
     final f = widget.face;
     Navigator.of(context).push(MaterialPageRoute(
@@ -135,6 +156,7 @@ class _ReadyHomeState extends State<ReadyHome> {
     if (_installing) return; // toque duplo não abre duas telas "Instalar?"
     _installing = true;
     try {
+      if (!await _askPin('a atualização') || !mounted) return;
       await _runInstall();
     } finally {
       _installing = false;

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../../domain/settings_pin.dart';
+
 /// O que o tablet mostra sobre si mesmo (nome, estabelecimento, a empresa e a
 /// logo dela) e o último contato com o servidor. Não é segredo nem autorização:
 /// o escopo autorizado fica em DeviceProvisioning, e o servidor decide tudo de
@@ -12,6 +14,7 @@ class DeviceProfile {
     this.companyName = '',
     this.logoVersion,
     this.logo,
+    this.settingsPin,
   });
   final String name;
   final String establishmentName;
@@ -26,6 +29,9 @@ class DeviceProfile {
   /// A imagem da logo (JPEG, PNG ou WebP), quando há.
   final Uint8List? logo;
 
+  /// PIN das Configurações e do "Atualizar" (resumo vindo do servidor). null = fechado.
+  final SettingsPin? settingsPin;
+
   DeviceProfile copyWith({String? name, String? establishmentName, DateTime? lastContactAt}) => DeviceProfile(
         name: name ?? this.name,
         establishmentName: establishmentName ?? this.establishmentName,
@@ -33,6 +39,7 @@ class DeviceProfile {
         companyName: companyName,
         logoVersion: logoVersion,
         logo: logo,
+        settingsPin: settingsPin,
       );
 }
 

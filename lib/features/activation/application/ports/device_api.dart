@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../domain/device_assertion.dart';
+import '../../domain/settings_pin.dart';
 
 /// API do terminal no backend (`/v1/devices/*` e `/v1/device/*`).
 /// Erros chegam sempre como [DeviceApiFailure]; nunca como exceção de transporte.
@@ -56,7 +57,11 @@ class DeviceConfig {
     required this.serverTime,
     this.companyName = '',
     this.companyLogoVersion,
+    this.settingsPin,
   });
+
+  /// PIN das Configurações (só o resumo). null = a empresa ainda não definiu.
+  final SettingsPin? settingsPin;
   final String deviceId, tenantId, establishmentId, establishmentName, name;
   /// Nome da empresa ('' = servidor antigo, que ainda não manda).
   final String companyName;
