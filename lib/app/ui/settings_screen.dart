@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../features/activation/application/terminal_state.dart';
@@ -21,6 +23,9 @@ const _incidentText = {
   'DEVICE_KEY_UNAVAILABLE': 'Chave do tablet indisponível',
   'DEVICE_KEY_NOT_HARDWARE_BACKED': 'Chave do tablet sem proteção de hardware',
   'FACE_ENGINE_UNAVAILABLE': 'Motor facial indisponível',
+  'SETTINGS_OPENED': 'Aberto com o PIN',
+  'SETTINGS_PIN_WRONG': 'PIN errado',
+  'SETTINGS_PIN_LOCKED': 'PIN errado: travado por tentativas',
 };
 
 enum _Aba { geral, pontos, logs, opcoes, colaboradores, requests }
@@ -64,6 +69,7 @@ class SettingsScreen extends StatefulWidget {
     this.today,
     this.updateLabel,
     this.photoLight,
+    this.idleTimeout = const Duration(seconds: 60),
   });
 
   /// Estado atual do terminal (ao vivo). Fora de Ready, a tela fecha sozinha.
@@ -88,6 +94,9 @@ class SettingsScreen extends StatefulWidget {
   /// Opção "luz na hora da foto" (guardada no tablet). Null = sem a seção.
   final PhotoLightSetting? photoLight;
 
+  /// Sem toque por este tempo, a tela fecha sozinha (ninguém deixa aberta). Null = não fecha.
+  final Duration? idleTimeout;
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -103,6 +112,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<TerminalIncident>? _ocorrencias;
   var _busy = false;
   String? _message;
+  Timer? _idle;
+
+  void _touch() {
+    final t = widget.idleTimeout;
+    if (t == null) return;
+    _idle?.cancel();
+    _idle = Timer(t, () {
+      if (mounted) Navigator.of(context).maybePop();
+    });
+  }
 
   static DateTime _inicioDoDia(DateTime local) => DateTime(local.year, local.month, local.day);
 
@@ -111,10 +130,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     widget.refresh.addListener(_onRefresh);
     _carregarTudo(comIdentificacao: true);
+    _touch();
   }
 
   @override
   void dispose() {
+    _idle?.cancel();
     widget.refresh.removeListener(_onRefresh);
     super.dispose();
   }
@@ -201,7 +222,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ? const StatusBadge(tone: BadgeTone.success, label: 'Conectado', onDark: true)
             : StatusBadge(tone: BadgeTone.warn, label: ready.profile.lastContactAt == null ? 'Sem conexão' : 'Sem conexão desde ${hourMinute(ready.profile.lastContactAt!.toLocal())}', onDark: true);
 
-    return Scaffold(
+    return Listener(
+      onPointerDown: (_) => _touch(),
+      child: Scaffold(
       body: TerminalPage(
         trailing: [
           ?connection,
@@ -246,6 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ]);
         }),
+      ),
       ),
     );
   }

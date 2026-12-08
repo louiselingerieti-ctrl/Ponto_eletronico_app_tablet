@@ -104,10 +104,15 @@ void main() {
         'deviceId': 'd', 'tenantId': 't', 'companyIds': ['c'], 'establishmentId': 'e', 'establishmentName': 'Loja Centro', 'name': 'Tablet',
         'scopeRevision': 3, 'status': 'ACTIVE', 'heartbeatIntervalSeconds': 300, 'serverTime': '2026-11-30T17:32:00.000Z',
         'companyName': ' Loja A1 ', 'companyPhotoUpdatedAt': '2026-12-01T10:00:00.000Z',
+        'settingsPin': {
+          'algorithm': 'pbkdf2-sha256', 'iterations': 60000, 'saltBase64': 'AAECAwQFBgcICQoLDA0ODw==',
+          'hashBase64': 'lbmAcntBHY0KoNXTgvxyixbEr1MQN6Aj1Q8FllRWcbE=', 'updatedAt': '2026-12-08T13:00:00.000Z',
+        },
       })(req);
     };
     final cfg = await api.config('tok');
     expect([cfg.companyName, cfg.companyLogoVersion], ['Loja A1', '2026-12-01T10:00:00.000Z']);
+    expect([cfg.settingsPin!.iterations, cfg.settingsPin!.salt.length, cfg.settingsPin!.hash.length], [60000, 16, 32]);
     final logo = await api.companyLogo('tok');
     expect([logo!.bytes, logo.version], [png, '2026-12-01T10:00:00.000Z']);
     expect(received.last.headers['authorization'], 'Bearer tok');

@@ -44,6 +44,7 @@ import '../infrastructure/database/terminal_storage.dart';
 import 'app_updates.dart';
 import 'face_terminal.dart';
 import 'ui/photo_light.dart';
+import 'ui/settings_pin_gate.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
@@ -116,6 +117,8 @@ Future<BootResult> bootTerminal({
   if (lock == null) return const BootBlocked('ANOTHER_INSTANCE');
   // Preferências do tablet (luz na hora da foto). Falhar aqui não impede o ponto.
   await photoLight.load(File('${dir.path}/terminal-prefs.json'));
+  // Tentativas erradas do PIN das Configurações: reiniciar o app não zera a trava.
+  await settingsPinAttempts.load(File('${dir.path}/settings-pin-attempts.json'));
 
   final storage = await openTerminalStorage(
     databaseFile: File('${dir.path}/terminal.db'),

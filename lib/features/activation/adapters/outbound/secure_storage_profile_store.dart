@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../application/ports/device_profile_store.dart';
+import '../../domain/settings_pin.dart';
 
 /// Nome, estabelecimento e empresa do terminal para a tela (não é segredo; fica
 /// junto dos demais dados do app, fora do backup do Android). A logo da empresa
@@ -33,6 +34,7 @@ class SecureStorageProfileStore implements DeviceProfileStore {
         companyName: j['companyName'] is String ? j['companyName'] as String : '',
         logoVersion: version,
         logo: logo,
+        settingsPin: SettingsPin.fromJson(j['settingsPin']),
       );
     } catch (_) {
       return null; // perfil corrompido não bloqueia: o próximo contato o refaz
@@ -61,6 +63,7 @@ class SecureStorageProfileStore implements DeviceProfileStore {
         'lastContactAt': p.lastContactAt?.toUtc().toIso8601String(),
         'companyName': p.companyName,
         'logoVersion': p.logo == null ? null : p.logoVersion,
+        'settingsPin': p.settingsPin?.toJson(),
       }),
     );
   }

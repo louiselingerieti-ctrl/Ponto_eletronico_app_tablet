@@ -76,6 +76,13 @@ class FaceTerminal extends ChangeNotifier {
     _changed();
   }
 
+  /// Grava uma ocorrência nos "Logs de uso" (ex.: PIN das Configurações). Falha não para o terminal.
+  Future<void> logEvent(String code, {String? detail}) async {
+    try {
+      await _incidents.record(code, at: DateTime.now(), detail: detail);
+    } catch (_) {}
+  }
+
   void _changed() {
     if (!_disposed) notifyListeners();
   }
