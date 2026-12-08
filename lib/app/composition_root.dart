@@ -47,7 +47,7 @@ import 'ui/photo_light.dart';
 
 /// Versão informada ao servidor (heartbeat). Igual ao `version` do pubspec.yaml
 /// (há teste que confere).
-const appVersion = '0.5.4+24';
+const appVersion = '0.5.5+25';
 
 /// Origem da API (sem `/v1`). Em desenvolvimento:
 /// `--dart-define=PONTO_API_BASE_URL=http://10.0.2.2:3000` (emulador → backend local).
