@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag da release (ex.: v0.5.6-teste.12)
+        description: "Tag da release, por exemplo v0.5.6-teste.12"
         required: true
 
 permissions:
