@@ -1,0 +1,81 @@
+# Anexa o update.json a toda release OFICIAL do tablet, para os tablets
+# acharem a versão nova sozinhos (o app lê /releases/latest e só oferece a
+# release que tem update.json). Antes, o arquivo era montado à mão e já foi
+# esquecido (v0.5.6 saiu sem ele e nenhum tablet viu a atualização).
+#
+# Lê do próprio APK anexado: versionCode, versionName, pacote e certificado.
+# Não publica nada se o APK não for o do terminal ou não tiver a assinatura
+# oficial. Pré-release não ganha update.json (o tablet a ignora de qualquer
+# jeito). Rodar de novo numa release que já tem o arquivo não faz nada.
+name: update.json da release
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag da release (ex.: v0.5.6-teste.12)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-json-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gera e anexa o update.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          # Pacote e certificado do terminal (SHA-256 do certificado de release, 05bc…7a82).
+          PACKAGE: br.com.ponto.ponto_terminal
+          CERT_PREFIX: 05bc
+          CERT_SUFFIX: 7a82
+        run: |
+          set -euo pipefail
+          info=$(gh release view "$TAG" -R "$REPO" --json isPrerelease,assets)
+          if [ "$(jq -r .isPrerelease <<<"$info")" = "true" ]; then
+            echo "Pré-release: o tablet não oferece; sem update.json."; exit 0
+          fi
+          if jq -e '.assets[] | select(.name == "update.json")' <<<"$info" >/dev/null; then
+            echo "A release já tem update.json."; exit 0
+          fi
+          mapfile -t apks < <(jq -r '.assets[].name | select(endswith(".apk"))' <<<"$info")
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::A release precisa ter exatamente 1 APK (tem ${#apks[@]})."; exit 1
+          fi
+          apk="${apks[0]}"
+          mkdir -p dl && gh release download "$TAG" -R "$REPO" -p "$apk" -D dl
+          file="dl/$apk"
+
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          badging=$("${tools}aapt2" dump badging "$file" | head -1)
+          pkg=$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<<"$badging")
+          code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$badging")
+          name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$badging")
+          if [ "$pkg" != "$PACKAGE" ]; then echo "::error::APK de outro app ($pkg)."; exit 1; fi
+          if [ -z "$code" ] || [ -z "$name" ]; then echo "::error::Não li a versão do APK."; exit 1; fi
+          case "$TAG" in "v$name"|"v$name"-*) ;; *) echo "::error::A tag $TAG não é da versão $name do APK."; exit 1;; esac
+
+          cert=$("${tools}apksigner" verify --print-certs "$file" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          case "$cert" in "$CERT_PREFIX"*"$CERT_SUFFIX") ;; *) echo "::error::APK sem a assinatura oficial do terminal ($cert)."; exit 1;; esac
+
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          size=$(stat -c %s "$file")
+          if jq -e --arg n "$apk.sha256" '.assets[] | select(.name == $n)' <<<"$info" >/dev/null; then
+            gh release download "$TAG" -R "$REPO" -p "$apk.sha256" -D dl
+            if [ "$(cut -d' ' -f1 "dl/$apk.sha256")" != "$sha" ]; then echo "::error::O .sha256 anexado não bate com o APK."; exit 1; fi
+          fi
+
+          jq -n --argjson code "$code" --arg name "$name" --arg apk "$apk" --arg sha "$sha" --argjson size "$size" \
+            '{versionCode: $code, versionName: $name, apk: $apk, sha256: $sha, sizeBytes: $size}' > update.json
+          cat update.json
+          gh release upload "$TAG" update.json -R "$REPO"
+          echo "### update.json anexado à $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat update.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
