@@ -77,14 +77,16 @@ Para publicar uma versão para todos os tablets:
 
 1. Subir `version:` no `pubspec.yaml` **e** `appVersion` em `lib/app/composition_root.dart` (há teste que confere).
 2. `flutter build apk --release` e conferir o certificado (`apksigner verify --print-certs`, SHA-256 `05bc…7a82`).
-3. Anexar à release, além do APK e do `.sha256`, um `update.json`:
-
-   ```json
-   {"versionCode": 24, "versionName": "0.5.4", "apk": "ponto-terminal-0.5.4.apk", "sha256": "<sha256 do APK>", "sizeBytes": 205018109}
-   ```
-
-   `apk` é o NOME do anexo na mesma release. Sem `update.json` a release não é oferecida aos tablets.
+3. Anexar à release o APK (um só) e o `.sha256`.
 4. Publicar como **Latest** (oficial). Para testar antes num tablet só, publicar como pré-release e instalar à mão.
+
+O `update.json` é gerado sozinho: ao publicar a release oficial (ou ao trocar uma pré-release para oficial), o workflow **update.json da release** (`.github/workflows/update-json.yml`) lê do APK anexado o pacote, a versão e o certificado, confere com o `.sha256` e anexa:
+
+```json
+{"versionCode": 26, "versionName": "0.5.6", "apk": "terminal-de-ponto-v0.5.6.apk", "sha256": "<sha256 do APK>", "sizeBytes": 205772513}
+```
+
+Ele não anexa nada (e falha, para aparecer no Actions) se o APK for de outro app, não tiver a assinatura oficial, a tag não for da versão do APK ou houver mais de um APK. Sem `update.json` a release não é oferecida aos tablets. Para uma release já publicada: Actions → **update.json da release** → Run workflow, com a tag.
 
 Reinstalar o app apaga a chave do Keystore: o tablet volta para "Ativar este tablet", e o RH precisa revogar o terminal antigo e cadastrar outro.
 
