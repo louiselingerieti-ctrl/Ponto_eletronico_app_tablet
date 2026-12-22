@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../../features/activation/domain/settings_pin.dart';
+import '../../shared/storage/prefs_store.dart';
 import 'theme.dart';
 
 /// Tentativas erradas do PIN das Configurações, guardadas no tablet (reiniciar o
@@ -16,15 +16,17 @@ class PinAttempts {
   final int perRound;
   int _failures = 0;
   DateTime? _lockedUntil;
-  File? _file;
+  static const _name = 'settings-pin-attempts.json';
+  PrefsStore? _prefs;
 
   int get failures => _failures;
 
-  Future<void> load(File file) async {
-    _file = file;
+  Future<void> load(PrefsStore prefs) async {
+    _prefs = prefs;
     try {
-      if (!file.existsSync()) return;
-      final j = jsonDecode(await file.readAsString());
+      final raw = await prefs.read(_name);
+      if (raw == null) return;
+      final j = jsonDecode(raw);
       if (j is! Map) return;
       if (j['failures'] is int) _failures = j['failures'] as int;
       if (j['lockedUntil'] is String) _lockedUntil = DateTime.tryParse(j['lockedUntil'] as String);
@@ -63,12 +65,10 @@ class PinAttempts {
   }
 
   Future<void> _save() async {
-    final f = _file;
-    if (f == null) return;
+    final p = _prefs;
+    if (p == null) return;
     try {
-      final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(jsonEncode({'failures': _failures, 'lockedUntil': _lockedUntil?.toUtc().toIso8601String()}), flush: true);
-      await tmp.rename(f.path);
+      await p.write(_name, jsonEncode({'failures': _failures, 'lockedUntil': _lockedUntil?.toUtc().toIso8601String()}));
     } catch (_) {}
   }
 }

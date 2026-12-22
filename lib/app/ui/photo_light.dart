@@ -1,8 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import '../../shared/storage/prefs_store.dart';
 
 /// "Luz na hora da foto": opção do tablet, guardada nele (sobrevive a reinício e
 /// atualização). Ligada, a câmera acende a luz quando abre para a foto e enquanto
@@ -12,14 +13,16 @@ import 'package:flutter/services.dart';
 class PhotoLightSetting extends ValueNotifier<bool> {
   PhotoLightSetting() : super(false);
 
-  File? _file;
+  static const _name = 'terminal-prefs.json';
+  PrefsStore? _prefs;
 
-  /// Lê a opção guardada. Arquivo ausente ou ilegível = desligada (o ponto não depende disso).
-  Future<void> load(File file) async {
-    _file = file;
+  /// Lê a opção guardada. Ausente ou ilegível = desligada (o ponto não depende disso).
+  Future<void> load(PrefsStore prefs) async {
+    _prefs = prefs;
     try {
-      if (!file.existsSync()) return;
-      final data = jsonDecode(await file.readAsString());
+      final raw = await prefs.read(_name);
+      if (raw == null) return;
+      final data = jsonDecode(raw);
       if (data is Map && data['photoLight'] is bool) value = data['photoLight'] as bool;
     } catch (_) {
       // Preferência corrompida: fica desligada e é regravada na próxima mudança.
@@ -29,12 +32,10 @@ class PhotoLightSetting extends ValueNotifier<bool> {
   /// Muda e grava. Falha ao gravar não desfaz a mudança na tela (vale até reiniciar).
   Future<void> set(bool on) async {
     value = on;
-    final f = _file;
-    if (f == null) return;
+    final p = _prefs;
+    if (p == null) return;
     try {
-      final tmp = File('${f.path}.tmp');
-      await tmp.writeAsString(jsonEncode({'photoLight': on}), flush: true);
-      await tmp.rename(f.path);
+      await p.write(_name, jsonEncode({'photoLight': on}));
     } catch (_) {}
   }
 }

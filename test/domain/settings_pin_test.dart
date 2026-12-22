@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/app/ui/settings_pin_gate.dart';
 import 'package:ponto_terminal/features/activation/domain/settings_pin.dart';
+import 'package:ponto_terminal/app/platform/file_prefs_store.dart';
 
 /// O mesmo vetor do teste do backend (settings-pin.spec.ts): os dois lados calculam igual.
 final vector = {
@@ -48,9 +49,8 @@ void main() {
     tearDown(() => dir.deleteSync(recursive: true));
 
     test('5 erros travam 1 min; os próximos 5, 2 min; acertar zera; reiniciar não zera', () async {
-      final f = File('${dir.path}/a.json');
       final a = PinAttempts();
-      await a.load(f);
+      await a.load(FilePrefsStore(dir));
       final t0 = DateTime.utc(2026, 12, 8, 10);
       for (var i = 0; i < 4; i++) {
         expect(await a.failure(t0), isNull);
@@ -60,7 +60,7 @@ void main() {
       expect(a.lockRemaining(t0.add(const Duration(seconds: 30))), const Duration(seconds: 30));
 
       final b = PinAttempts(); // app reiniciado
-      await b.load(f);
+      await b.load(FilePrefsStore(dir));
       expect(b.lockRemaining(t0.add(const Duration(seconds: 30))), isNotNull);
       final t1 = t0.add(const Duration(minutes: 2));
       expect(b.lockRemaining(t1), isNull);

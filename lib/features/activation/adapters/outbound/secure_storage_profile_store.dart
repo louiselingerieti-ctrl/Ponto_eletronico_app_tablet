@@ -1,20 +1,19 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../../shared/storage/prefs_store.dart';
 import '../../application/ports/device_profile_store.dart';
 import '../../domain/settings_pin.dart';
 
 /// Nome, estabelecimento e empresa do terminal para a tela (não é segredo; fica
 /// junto dos demais dados do app, fora do backup do Android). A logo da empresa
-/// vai num arquivo à parte ([logoFile]), na pasta de dados do app.
+/// vai à parte ([logo]): arquivo na pasta de dados no Android, base64 no navegador.
 class SecureStorageProfileStore implements DeviceProfileStore {
-  SecureStorageProfileStore({FlutterSecureStorage? storage, this.logoFile})
+  SecureStorageProfileStore({FlutterSecureStorage? storage, this.logo})
       : _storage = storage ?? const FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false));
   final FlutterSecureStorage _storage;
-  final File? logoFile;
+  final BytesSlot? logo;
   static const _key = 'ponto.device_profile.v1';
 
   @override
@@ -25,15 +24,15 @@ class SecureStorageProfileStore implements DeviceProfileStore {
       final j = jsonDecode(raw) as Map<String, dynamic>;
       final at = j['lastContactAt'] is String ? DateTime.tryParse(j['lastContactAt'] as String) : null;
       var version = j['logoVersion'] is String ? j['logoVersion'] as String : null;
-      final logo = version == null ? null : await _readLogo();
-      if (logo == null) version = null; // arquivo sumiu: o próximo contato baixa de novo
+      final bytes = version == null ? null : await logo?.read();
+      if (bytes == null) version = null; // logo sumiu: o próximo contato baixa de novo
       return DeviceProfile(
         name: j['name'] as String,
         establishmentName: j['establishmentName'] as String,
         lastContactAt: at,
         companyName: j['companyName'] is String ? j['companyName'] as String : '',
         logoVersion: version,
-        logo: logo,
+        logo: bytes,
         settingsPin: SettingsPin.fromJson(j['settingsPin']),
       );
     } catch (_) {
@@ -43,18 +42,7 @@ class SecureStorageProfileStore implements DeviceProfileStore {
 
   @override
   Future<void> save(DeviceProfile p) async {
-    final f = logoFile;
-    if (f != null) {
-      try {
-        if (p.logo == null) {
-          if (await f.exists()) await f.delete();
-        } else {
-          await f.writeAsBytes(p.logo!, flush: true);
-        }
-      } on FileSystemException {
-        // sem a logo o terminal segue com a marca padrão
-      }
-    }
+    await logo?.write(p.logo);
     await _storage.write(
       key: _key,
       value: jsonEncode({
@@ -66,15 +54,5 @@ class SecureStorageProfileStore implements DeviceProfileStore {
         'settingsPin': p.settingsPin?.toJson(),
       }),
     );
-  }
-
-  Future<Uint8List?> _readLogo() async {
-    final f = logoFile;
-    if (f == null) return null;
-    try {
-      return await f.exists() ? await f.readAsBytes() : null;
-    } on FileSystemException {
-      return null;
-    }
   }
 }

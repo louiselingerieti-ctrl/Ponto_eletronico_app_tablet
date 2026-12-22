@@ -6,6 +6,9 @@ import 'package:drift/native.dart';
 
 import '../../features/provisioning/application/ports/device_credential_store.dart';
 import 'app_database.dart';
+import 'terminal_storage_result.dart';
+
+export 'terminal_storage_result.dart';
 
 final _hexKey = RegExp(r'^[0-9a-f]{64}$');
 
@@ -15,39 +18,6 @@ String generateDatabaseKey([Random? random]) {
       .join();
 }
 
-enum StorageBlockReason {
-  /// Banco existe, chave não. Nunca recriar: pode haver pendências.
-  keyLost,
-
-  /// Já houve banco inicializado com esta chave, mas o arquivo sumiu.
-  databaseMissing,
-
-  /// A chave guardada não abre o banco.
-  keyRejected,
-
-  /// Armazenamento seguro indisponível.
-  keyStoreUnavailable,
-
-  /// Falha ao abrir/migrar por outro motivo.
-  openFailed,
-}
-
-sealed class StorageOpenResult {
-  const StorageOpenResult();
-}
-
-final class StorageOpened extends StorageOpenResult {
-  const StorageOpened(this.database, {required this.createdNow});
-  final AppDatabase database;
-  final bool createdNow;
-}
-
-/// Terminal não pode capturar. Exige recuperação/provisionamento controlado.
-final class StorageBlocked extends StorageOpenResult {
-  const StorageBlocked(this.reason, [this.cause]);
-  final StorageBlockReason reason;
-  final Object? cause;
-}
 
 /// Abre o banco cifrado aplicando a tabela de decisão de chave/arquivo.
 ///
