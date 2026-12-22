@@ -20,11 +20,15 @@ export 'src/core/metrics.dart';
 export 'src/core/yunet.dart';
 
 /// Quadro da câmera em NV21, como sai do sensor, e quantos graus girar
-/// (horário) para ficar em pé.
+/// (horário) para ficar em pé. No navegador a câmera entrega RGBA ([rgba],
+/// 4 bytes por pixel) e [nv21] fica vazio.
 class CameraFrame {
-  const CameraFrame({required this.nv21, required this.width, required this.height, required this.rotation});
+  const CameraFrame({required this.nv21, required this.width, required this.height, required this.rotation, this.rgba});
   final Uint8List nv21;
   final int width, height, rotation;
+  final Uint8List? rgba;
+
+  Map<String, Object?> get _pixels => {'nv21': nv21, if (rgba != null) 'rgba': rgba, 'width': width, 'height': height, 'rotation': rotation};
 }
 
 class EmbedResult {
@@ -70,10 +74,7 @@ class FaceEngine {
   /// Acha os rostos do quadro (YuNet no nativo, decodificação em [decodeYunet]).
   Future<Detection> detect(CameraFrame frame, {double scoreThreshold = yunetScoreThreshold}) async {
     final r = await _channel.invokeMapMethod<String, Object?>('detect', {
-      'nv21': frame.nv21,
-      'width': frame.width,
-      'height': frame.height,
-      'rotation': frame.rotation,
+      ...frame._pixels,
       'scoreThreshold': scoreThreshold,
     });
     final cells = r?['cells'];
@@ -107,10 +108,7 @@ class FaceEngine {
   /// Só para a foto que vai ao RH: nada é gravado aqui.
   Future<Uint8List> jpegFromFrame(CameraFrame frame, {int maxSide = 640, int quality = 70, int maxBytes = 200000}) async {
     final r = await _channel.invokeMethod<Uint8List>('jpegFromFrame', {
-      'nv21': frame.nv21,
-      'width': frame.width,
-      'height': frame.height,
-      'rotation': frame.rotation,
+      ...frame._pixels,
       'maxSide': maxSide,
       'quality': quality,
       'maxBytes': maxBytes,

@@ -88,6 +88,17 @@ void main() {
       }
       expect(find.textContaining('STORAGE_keyMissing'), findsOneWidget);
     });
+
+    testWidgets('manutenção com motivo conhecido explica o que fazer (terminal web)', (t) async {
+      await pump(t, BlockedScreen(key: UniqueKey(), state: const Maintenance('ANOTHER_INSTANCE')));
+      expect(find.text('Terminal já aberto'), findsOneWidget);
+      expect(find.textContaining('outra janela ou aba'), findsOneWidget);
+      expect(find.textContaining('ANOTHER_INSTANCE'), findsOneWidget);
+
+      await pump(t, BlockedScreen(key: UniqueKey(), state: const Maintenance('STORAGE_volatileOnly')));
+      expect(find.text('Este navegador não guarda os pontos'), findsOneWidget);
+      expect(find.textContaining('janela normal'), findsOneWidget);
+    });
   });
 
   test('tempo desde o último contato', () {

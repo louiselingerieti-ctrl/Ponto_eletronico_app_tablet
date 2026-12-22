@@ -24,6 +24,8 @@ dependencies:
   path_provider: 2.1.6
   sqlite3: 3.9.1
   uuid: 4.6.0
+  # Só na versão web (navegador): fetch, WebCrypto, IndexedDB, Wake Lock e câmera.
+  web: 1.1.2
 
 dev_dependencies:
   flutter_test:

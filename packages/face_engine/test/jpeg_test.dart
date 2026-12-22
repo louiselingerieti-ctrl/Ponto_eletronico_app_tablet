@@ -31,6 +31,18 @@ void main() {
     expect(args['quality'], 70);
     expect(args['maxBytes'], 200000);
     expect((args['nv21'] as Uint8List).length, 36);
+    expect(args.containsKey('rgba'), isFalse, reason: 'o Android recebe o mesmo de sempre');
+  });
+
+  test('quadro do navegador: RGBA vai junto para a foto e para a detecção', () async {
+    final rgba = Uint8List(6 * 4 * 4);
+    final frame = CameraFrame(nv21: Uint8List(0), width: 6, height: 4, rotation: 0, rgba: rgba);
+    await FaceEngine().jpegFromFrame(frame);
+    await FaceEngine().detect(frame).catchError((_) => const Detection(faces: [], uprightWidth: 0, uprightHeight: 0, inferenceMs: 0, totalMs: 0));
+    for (final c in calls) {
+      expect((c.arguments as Map)['rgba'], rgba, reason: c.method);
+    }
+    expect(calls.map((c) => c.method), ['jpegFromFrame', 'detect']);
   });
 
   test('jpegFromFrame recusa resposta que não é JPEG', () async {

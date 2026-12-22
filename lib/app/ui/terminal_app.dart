@@ -9,6 +9,7 @@ import '../face_terminal.dart';
 import '../terminal_controller.dart';
 import 'activation_screen.dart';
 import 'face_camera.dart';
+import 'face_camera_factory.dart';
 import 'photo_light.dart';
 import 'punch_screen.dart';
 import 'settings_pin_gate.dart';
@@ -83,7 +84,7 @@ class ReadyHome extends StatefulWidget {
 class _ReadyHomeState extends State<ReadyHome> {
   final _cameraKey = GlobalKey();
 
-  Widget _camera(FrameHandler onFrame) => FaceCamera(key: _cameraKey, engine: widget.face.engine, onFrame: onFrame, light: photoLight);
+  Widget _camera(FrameHandler onFrame) => buildFaceCamera(key: _cameraKey, engine: widget.face.engine, onFrame: onFrame, light: photoLight);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -101,6 +102,7 @@ class _ReadyHomeState extends State<ReadyHome> {
             recognize: f.recognize,
             code: f.codeActions,
             onSettings: _openSettings,
+            faceRecognition: f.recognition,
           );
         },
       );

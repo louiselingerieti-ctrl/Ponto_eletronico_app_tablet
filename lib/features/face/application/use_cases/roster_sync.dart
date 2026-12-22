@@ -108,6 +108,7 @@ class RosterSync {
     required DateTime Function() now,
     this.pageSize = 100,
     this.maxPages = 1000,
+    this.keepFaces = true,
   })  : _api = api,
         _auth = auth,
         _store = store,
@@ -124,6 +125,11 @@ class RosterSync {
   final IncidentLog _incidents;
   final DateTime Function() _now;
   final int pageSize, maxPages;
+
+  /// false = terminal sem reconhecimento facial (o do navegador): cada rosto
+  /// recebido vira revogação daquela credencial, então nenhum vetor é gravado
+  /// e um modelo diferente não derruba o pacote. Códigos e revisões seguem iguais.
+  final bool keepFaces;
 
   Future<RosterSyncOutcome>? _running;
 
@@ -223,6 +229,8 @@ class RosterSync {
           revision: item.revision,
         ));
       case RosterRevokeDto():
+        return RevokeCredential(revision: item.revision, credentialId: item.credentialId, version: item.version);
+      case RosterUpsertDto() when !keepFaces:
         return RevokeCredential(revision: item.revision, credentialId: item.credentialId, version: item.version);
       case RosterUpsertDto():
         // Modelo diferente invalida o PACOTE inteiro (vetores de modelos diferentes não se comparam).

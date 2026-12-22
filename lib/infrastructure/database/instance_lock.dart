@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'instance_guard.dart';
+
 /// Impede duas instâncias de atendimento sobre o mesmo banco.
 ///
 /// Usa lock exclusivo de arquivo do SO. Em Windows o lock vale por handle; em
 /// Android/Linux (fcntl) vale por processo, o que é o caso que importa ali.
-class InstanceLock {
+class InstanceLock implements InstanceGuard {
   InstanceLock._(this._file);
   final RandomAccessFile _file;
 
@@ -20,6 +22,7 @@ class InstanceLock {
     }
   }
 
+  @override
   Future<void> release() async {
     await _file.unlock();
     await _file.close();

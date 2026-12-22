@@ -1,0 +1,7 @@
+build/
+.dart_tool/
+.git/
+.superpowers/
+android/
+test_web/assets/
+**/*.apk

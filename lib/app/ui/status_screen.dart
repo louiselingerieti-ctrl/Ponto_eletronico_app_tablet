@@ -49,6 +49,24 @@ class BlockedScreen extends StatelessWidget {
           'Para usar este tablet de novo, o RH precisa cadastrar um terminal novo e o app precisa ser reinstalado.',
           null
         ),
+      Maintenance(code: 'ANOTHER_INSTANCE') => (
+          Lucide.wrench,
+          c.errorSoft,
+          c.error,
+          'Terminal já aberto',
+          'O terminal já está aberto em outra janela ou aba deste aparelho. Só uma pode registrar ponto.',
+          'Feche esta e use a que já está aberta.',
+          'ANOTHER_INSTANCE'
+        ),
+      Maintenance(code: 'STORAGE_volatileOnly') => (
+          Lucide.wrench,
+          c.errorSoft,
+          c.error,
+          'Este navegador não guarda os pontos',
+          'Parece uma janela anônima ou privada: as batidas sumiriam ao fechar. Nada foi registrado.',
+          'Abra o terminal numa janela normal do navegador.',
+          'STORAGE_volatileOnly'
+        ),
       Maintenance(:final code) => (Lucide.wrench, c.errorSoft, c.error, 'Manutenção necessária', 'O tablet não conseguiu seguir com segurança. Nada foi apagado.', 'Chame o suporte e informe o código abaixo.', code),
       _ => (Lucide.wrench, c.errorSoft, c.error, 'Manutenção necessária', '', '', 'UNKNOWN_STATE'),
     };

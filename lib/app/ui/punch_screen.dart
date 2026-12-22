@@ -47,6 +47,7 @@ class PunchScreen extends StatefulWidget {
     this.onKeepScreenOn = setKeepScreenOn,
     this.updateReady,
     this.onUpdate,
+    this.faceRecognition = true,
   });
 
   final Ready state;
@@ -62,6 +63,10 @@ class PunchScreen extends StatefulWidget {
 
   /// Resultado já na tela ao abrir (prévia e capturas de tela).
   final RecognitionOutcome? initialResult;
+
+  /// false = terminal só com código + foto (o do navegador): a opção de rosto
+  /// não aparece e a câmera nunca compara rostos.
+  final bool faceRecognition;
 
   /// Ponto por código + foto (quem não tem rosto aqui). Null = sem o botão.
   final CodeActions? code;
@@ -105,7 +110,7 @@ class _PunchScreenState extends State<PunchScreen> {
     super.dispose();
   }
 
-  bool get _canScan => widget.engine == FaceEngineStatus.ready && widget.rosterCount > 0;
+  bool get _canScan => widget.faceRecognition && widget.engine == FaceEngineStatus.ready && widget.rosterCount > 0;
 
   void _toggleKeepAwake() {
     final next = !_keepAwake;
@@ -241,6 +246,9 @@ class _PunchScreenState extends State<PunchScreen> {
             ),
           ),
         );
+    if (!widget.faceRecognition) {
+      return card(Icons.dialpad, 'Registro por código indisponível', 'Este terminal registra o ponto pelo código. Chame o suporte.');
+    }
     switch (widget.engine) {
       case FaceEngineStatus.loading:
         return card(Lucide.loaderCircle, 'Preparando o reconhecimento…', 'Isso leva alguns segundos depois de ligar o tablet.');
@@ -337,14 +345,16 @@ class _PunchScreenState extends State<PunchScreen> {
               selected: _mode == _Mode.code,
               onTap: () => _selectMode(_Mode.code),
             ),
-            SizedBox(height: l.small ? 8 : 10),
-            _Forma(
-              icon: Lucide.scanFace,
-              title: 'Reconhecimento facial',
-              text: faceReady ? 'Olhe para a câmera' : 'Indisponível neste tablet',
-              selected: _mode == _Mode.face,
-              onTap: faceReady ? () => _selectMode(_Mode.face) : null,
-            ),
+            if (widget.faceRecognition) ...[
+              SizedBox(height: l.small ? 8 : 10),
+              _Forma(
+                icon: Lucide.scanFace,
+                title: 'Reconhecimento facial',
+                text: faceReady ? 'Olhe para a câmera' : 'Indisponível neste tablet',
+                selected: _mode == _Mode.face,
+                onTap: faceReady ? () => _selectMode(_Mode.face) : null,
+              ),
+              ],
           ]);
 
     final children = <Widget>[

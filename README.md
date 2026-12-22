@@ -1,4 +1,4 @@
-# Terminal de Ponto — Flutter (Android)
+# Terminal de Ponto — Flutter (Android e navegador)
 
 Terminal autônomo de registro de ponto, offline-first. Guia: `../Relatorio_Implementacao_Claude_Terminal_Flutter_v1_0.pdf`. Planejamento: [docs/fase-0-diagnostico.md](docs/fase-0-diagnostico.md). Contrato proposto com o backend: [docs/contrato-terminal-v1.md](docs/contrato-terminal-v1.md).
 
@@ -57,7 +57,41 @@ PONTO_E2E_API=http://127.0.0.1:3000 PONTO_E2E_EMAIL=admin@exemplo.local PONTO_E2
 flutter run -d chrome --target lib/preview/preview_main.dart --no-web-resources-cdn
 ```
 
-Telas reais do app com dados fictícios, sem banco, Keystore nem API (não existem na web). Escolha a tela, o tamanho (celular em pé, celular deitado, tablet) e o tema; na ativação, o código `K7QM-3XPA` passa e qualquer outro dá "código inválido". A pasta `web/` existe só para essa prévia: o terminal continua sendo um app Android.
+Telas reais do app com dados fictícios, sem banco, Keystore nem API (não existem na web). Escolha a tela, o tamanho (celular em pé, celular deitado, tablet) e o tema; na ativação, o código `K7QM-3XPA` passa e qualquer outro dá "código inválido". A mesma pasta `web/` serve à versão web do terminal (abaixo).
+
+## Versão web (navegador)
+
+O mesmo app roda num endereço do navegador, hospedado na Railway, sem instalar APK. O código é um só: as peças de plataforma (banco, chave, câmera, trava de instância, tela acesa) têm uma versão Android e uma versão web, escolhidas na compilação (`lib/app/platform/`, arquivos `*_io.dart` / `*_web.dart`). O APK continua igual.
+
+Na web, nesta primeira entrega:
+
+- **ativação** pelo código do portal (chave P-256 do WebCrypto, não exportável, guardada no navegador); no portal, o aparelho aparece como "Navegador · Chrome 131";
+- **ponto por código + foto**, com a mesma regra de um rosto no quadro (só o detector YuNet roda no navegador, pelo onnxruntime-web);
+- **fila sem internet**, PIN das Configurações, tela sempre acesa e **uma aba só** (a segunda aba abre em manutenção);
+- **sem reconhecimento facial** (a opção de rosto não aparece; o modelo SFace nem vai para o site) e **sem "Atualizar"** (cada publicação já vale ao recarregar a página).
+
+Limitações aceitas:
+
+- limpar os dados do navegador apaga a ativação e as batidas ainda não enviadas; o terminal precisa ser ativado de novo;
+- o banco no navegador não é cifrado como o do tablet;
+- **não use janela anônima**: o Chrome não deixa o site saber que é anônima, então o terminal abre, mas fechar a janela apaga a ativação e as batidas ainda não enviadas (o terminal só bloqueia quando o navegador não tem armazenamento nenhum);
+- a página precisa de internet para abrir: sem internet, uma batida feita com a página já aberta fica na fila, mas recarregar ou abrir a página sem internet não funciona;
+- iPad/iPhone (Safari): dados de site sem uso por 7 dias são apagados, a menos que o site esteja na tela inicial;
+- o navegador não avisa mudança de hora do aparelho: a batida leva a hora do PC, conferida contra a do servidor (diferença acima de 30 s ou página recarregada sem contato = relógio "Incerto");
+- **quem mexe no PC vê o que o terminal vê**: no F12 do navegador aparecem o token do terminal e a lista de nomes e códigos (os rostos não: o servidor não manda o vetor para aparelho web). Com o token, alguém poderia mandar batidas em nome do terminal até ele vencer. Nos PCs do terminal, bloquear as ferramentas de desenvolvedor do Chrome (política `DeveloperToolsAvailability` = 2) e deixar só o terminal aberto; as batidas da web aparecem no portal com o aparelho "Navegador";
+- a chave fica no navegador, não no chip do aparelho (o servidor registra `hardwareBacked: false`).
+
+Build e teste locais:
+
+```bash
+bash tools/fetch_models.sh && bash tools/fetch_web_assets.sh --selftest
+flutter build web --release --no-web-resources-cdn --dart-define=PONTO_API_BASE_URL=http://localhost:3100
+# autoteste das peças web em navegador de verdade (Chrome e WebKit), pelo Playwright do portal:
+flutter build web -t test_web/selftest_main.dart --no-web-resources-cdn -o build/selftest
+PLAYWRIGHT_FROM=<pasta do portal> node tools/web_selftest.mjs build/selftest
+```
+
+Publicação: o `railway.json` manda a Railway construir pelo `Dockerfile.web` (Flutter 3.47.9 clonado na tag e conferido pelo commit; arquivos de fora conferidos por SHA-256) e servir `build/web` com o Caddy (`deploy/Caddyfile`: CSP só com o próprio site e a API, câmera e tela acesa liberadas só para o site, isolamento COOP/COEP). O backend precisa do endereço do site em `DEVICE_WEB_ORIGINS`.
 
 ## Release (APK assinado)
 
