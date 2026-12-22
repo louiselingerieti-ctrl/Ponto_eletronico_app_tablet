@@ -345,4 +345,29 @@ void main() {
       expect(cache.codeFor('1234'), isNull);
     });
   });
+
+  group('terminal sem reconhecimento facial (navegador): keepFaces false', () {
+    late RosterSync noFaces;
+    setUp(() => noFaces = RosterSync(api: api, auth: FakeAuth(), store: store, cache: cache, provisioning: h.provisioning, incidents: h.incidents, now: () => h.now, keepFaces: false));
+
+    test('rosto vira revogação: nenhum vetor gravado, o código entra e o applied vai com a mesma revisão', () async {
+      api.manifests[0] = manifest(revision: 6, count: 2);
+      api.pages[0] = [RosterPage(items: [upsert(1, revision: 5), upsertCode(2, revision: 6)], nextCursor: null)];
+      expect(await noFaces.run(), RosterSyncOutcome.applied);
+      expect(await store.entries(), isEmpty);
+      expect(await db.select(db.faceRosterTable).get(), isEmpty, reason: 'nenhum vetor no banco');
+      expect(await store.codes(), hasLength(1));
+      expect(api.applied, [6]);
+      await cache.reload();
+      expect(cache.codeFor('1234')?.displayName, 'Pessoa 2');
+    });
+
+    test('rosto de outro modelo não derruba o pacote: os códigos continuam valendo', () async {
+      api.manifests[0] = manifest(revision: 6, count: 2);
+      api.pages[0] = [RosterPage(items: [upsert(1, revision: 5, model: 'outro-modelo'), upsertCode(2, revision: 6)], nextCursor: null)];
+      expect(await noFaces.run(), RosterSyncOutcome.applied);
+      expect(await store.codes(), hasLength(1));
+      expect(await store.entries(), isEmpty);
+    });
+  });
 }

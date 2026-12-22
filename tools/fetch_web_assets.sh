@@ -7,6 +7,10 @@
 # Destino: web/ (fora do git). Só é usado na preparação do build web, com rede;
 # o site não busca nada fora do próprio endereço.
 # Arquivo já presente é só conferido (sha errado = falha; apague e rode de novo).
+#
+# --selftest: baixa também a foto do autoteste da detecção (retrato oficial da
+# NASA, domínio público, Wikimedia Commons "Neil_Armstrong_pose.jpg") para
+# test_web/assets/ (fora do git). Nunca foto de funcionário.
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 web="$root/web"
@@ -22,7 +26,7 @@ check() { (cd "$(dirname "$1")" && echo "$2  $(basename "$1")" | sha256sum -c - 
 fetch() {
   local url=$1 dest=$2 sha=$3
   mkdir -p "$(dirname "$dest")"
-  if [ ! -f "$dest" ]; then curl -sSfL -o "$dest" "$url"; fi
+  if [ ! -f "$dest" ]; then curl -sSfL -A "ponto-terminal-build/1.0" -o "$dest" "$url"; fi
   check "$dest" "$sha"
 }
 
@@ -42,3 +46,8 @@ check "$ort/ort.wasm.min.js" "$ort_min_js"
 check "$ort/ort-wasm-simd-threaded.wasm" "$ort_wasm"
 check "$ort/ort-wasm-simd-threaded.mjs" "$ort_mjs"
 echo "web: arquivos ok em web/ (sqlite3.wasm, drift_worker.js, ort/)"
+
+if [ "${1:-}" = "--selftest" ]; then
+  fetch https://upload.wikimedia.org/wikipedia/commons/0/0d/Neil_Armstrong_pose.jpg "$root/test_web/assets/face-nasa.jpg" 2acf38e1ed3f9502daedb95cecdd4f69f1626f62241e4ce42a2ba3979b93dee0
+  echo "autoteste: foto ok em test_web/assets/face-nasa.jpg"
+fi

@@ -57,4 +57,5 @@ assets/models/*.onnx
 /web/sqlite3.wasm
 /web/drift_worker.js
 /web/ort/
+/test_web/assets/
 /android/.kotlin/

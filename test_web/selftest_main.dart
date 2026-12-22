@@ -4,6 +4,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 import 'package:ponto_terminal/app/platform/web_prefs_store.dart';
@@ -19,7 +20,9 @@ import 'package:ponto_terminal/infrastructure/database/terminal_storage_result.d
 import 'package:ponto_terminal/infrastructure/database/terminal_storage_web.dart';
 import 'package:ponto_terminal/infrastructure/database/web_instance_lock.dart';
 
+import 'camera_checks.dart';
 import 'es256_verify.dart';
+import 'face_checks.dart';
 import 'selftest.dart';
 
 /// Marca "inicializado" em memória (o teste não mexe no armazenamento seguro de verdade).
@@ -36,6 +39,7 @@ class _Creds implements DeviceCredentialStore {
 }
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized(); // canais de plataforma (motor facial)
   final run = DateTime.now().microsecondsSinceEpoch;
 
   await check('banco: cria, grava, fecha e reabre com os dados', () async {
@@ -145,6 +149,9 @@ Future<void> main() async {
     expectThat(!pair.getProperty<web.CryptoKey>('privateKey'.toJS).extractable, 'privada com extractable = false');
     expectThat(pair.getProperty<web.CryptoKey>('publicKey'.toJS).extractable, 'pública exportável');
   });
+
+  await faceChecks();
+  await cameraChecks();
 
   publish();
 }

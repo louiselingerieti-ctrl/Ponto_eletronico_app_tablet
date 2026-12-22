@@ -9,9 +9,13 @@
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root = resolve(process.argv[2] ?? 'build/selftest');
+// Foto do autoteste da detecção (tools/fetch_web_assets.sh --selftest).
+const facePhoto = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'test_web', 'assets', 'face-nasa.jpg');
+if (!existsSync(facePhoto)) throw new Error('Falta a foto do autoteste: rode tools/fetch_web_assets.sh --selftest');
 const from = process.env.PLAYWRIGHT_FROM;
 if (!from) throw new Error('Defina PLAYWRIGHT_FROM (pasta que tem node_modules/@playwright/test, ex.: o portal).');
 const { chromium, webkit } = createRequire(join(resolve(from), 'package.json'))('@playwright/test');
@@ -31,6 +35,10 @@ const server = createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname === '/selftest/face.jpg') {
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
+    return void createReadStream(facePhoto).pipe(res);
+  }
   if (url.pathname === '/selftest/slow') return void setTimeout(() => res.end('tarde'), 10_000);
   let file = join(root, decodeURIComponent(url.pathname));
   if (!file.startsWith(root)) return void res.writeHead(403).end();
@@ -44,7 +52,8 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 let failed = 0;
 for (const [name, launch] of [
-  ['Chrome', () => chromium.launch({ channel: 'chrome' })],
+  // Câmera falsa do Chrome (padrão de teste, sem rosto) e permissão já concedida.
+  ['Chrome', () => chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })],
   ['WebKit (Safari)', () => webkit.launch()],
 ]) {
   let browser;

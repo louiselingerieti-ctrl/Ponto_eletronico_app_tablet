@@ -1,13 +1,36 @@
 import 'dart:io';
 
+import 'package:face_engine/face_engine.dart';
+import 'package:flutter/services.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponto_terminal/app/composition_root.dart';
 import 'package:ponto_terminal/app/platform/platform_io.dart';
+import 'package:ponto_terminal/app/ui/face_flow.dart' show FaceEngineStatus;
 import 'package:ponto_terminal/features/device_health/application/use_cases/terminal_startup.dart';
 
 import '../support/fixtures.dart';
 
+/// Pasta de dados como no Android, mas sem reconhecimento facial (como no navegador).
+class _NoFacePlatform extends IoTerminalPlatform {
+  _NoFacePlatform(Directory dir) : super(dataDirectory: dir);
+  @override
+  bool get faceRecognition => false;
+}
+
+/// Motor facial de mentira: registra o que o terminal pediu ao canal.
+(FaceEngine, List<String>) _recordingEngine() {
+  const channel = MethodChannel('test/face_engine');
+  final calls = <String>[];
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (c) async {
+    calls.add(c.method);
+    return null;
+  });
+  return (FaceEngine(channel), calls);
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   setUp(() => dir = Directory.systemTemp.createTempSync('ponto_boot_'));
   tearDown(() {
@@ -50,5 +73,30 @@ void main() {
       expect(File('${dir.path}/$name').existsSync(), isTrue, reason: name);
     }
     await r.services.dispose();
+  });
+
+  Future<List<String>> engineCallsAfterStart(IoTerminalPlatform platform) async {
+    final (engine, calls) = _recordingEngine();
+    final r = await bootTerminal(platform: platform, credentials: InMemoryCredentialStore(), faceEngine: engine) as Booted;
+    await r.services.face.start();
+    await pumpEventQueue();
+    final status = r.services.face.status;
+    await r.services.dispose();
+    expect(status, FaceEngineStatus.ready);
+    return calls;
+  }
+
+  test('Android: abre o detector e o modelo de reconhecimento', () async {
+    expect(await engineCallsAfterStart(IoTerminalPlatform(dataDirectory: dir)), ['loadDetector', 'load']);
+  });
+
+  test('sem reconhecimento facial: abre só o detector (a foto do código precisa dele), nunca o modelo', () async {
+    final r = await bootTerminal(platform: _NoFacePlatform(dir), credentials: InMemoryCredentialStore()) as Booted;
+    expect(r.services.faceRecognition, isFalse);
+    expect(r.services.face.recognition, isFalse);
+    await r.services.dispose();
+    final other = Directory.systemTemp.createTempSync('ponto_boot_noface_');
+    addTearDown(() => other.deleteSync(recursive: true));
+    expect(await engineCallsAfterStart(_NoFacePlatform(other)), ['loadDetector']);
   });
 }

@@ -175,6 +175,7 @@ Future<BootResult> bootTerminal({
         provisioning: provisioning,
         incidents: incidents,
         now: DateTime.now,
+        keepFaces: platform.faceRecognition,
       );
       final face = FaceTerminal(
         engine: faceEngine ?? FaceEngine(),
@@ -185,6 +186,7 @@ Future<BootResult> bootTerminal({
         session: session,
         incidents: incidents,
         codes: CodePunch(roster: roster, registerPunch: registerPunch, provisioning: provisioning, ledger: events, now: DateTime.now),
+        recognition: platform.faceRecognition,
       );
       final updates = await platform.updates(incidents);
       final services = TerminalServices._(database, lock, registerPunch, startup, session, face, DriftTerminalReport(database), updates, platform.faceRecognition);

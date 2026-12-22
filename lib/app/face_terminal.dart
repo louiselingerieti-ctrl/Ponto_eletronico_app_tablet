@@ -28,6 +28,7 @@ class FaceTerminal extends ChangeNotifier {
     required TerminalSession session,
     required IncidentLog incidents,
     CodePunch? codes,
+    this.recognition = true,
   })  : _codes = codes,
         _roster = roster,
         _rosterSync = rosterSync,
@@ -37,6 +38,10 @@ class FaceTerminal extends ChangeNotifier {
         _incidents = incidents;
 
   final FaceEngine engine;
+
+  /// false = terminal só com código + foto (o do navegador): abre o detector,
+  /// que a foto usa, e nunca o modelo de reconhecimento.
+  final bool recognition;
   final CodePunch? _codes;
   final RosterCache _roster;
   final RosterSync _rosterSync;
@@ -65,7 +70,7 @@ class FaceTerminal extends ChangeNotifier {
   Future<void> _loadEngine() async {
     try {
       await engine.loadDetector();
-      await engine.load(SfaceModel.fp32);
+      if (recognition) await engine.load(SfaceModel.fp32);
       _status = FaceEngineStatus.ready;
     } catch (e) {
       _status = FaceEngineStatus.failed;

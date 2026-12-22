@@ -414,4 +414,31 @@ void main() {
     expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('terminal sem reconhecimento facial (navegador): só o código, sem a opção de rosto', (t) async {
+    cam = FakeCamera();
+    codes = FakeCodes();
+    await pump(
+      t,
+      PunchScreen(
+        state: ready,
+        rosterCount: 3,
+        engine: FaceEngineStatus.ready,
+        camera: cam.build,
+        embed: (_, _) async => throw StateError('sem reconhecimento não compara rosto'),
+        recognize: (_) async => throw StateError('sem reconhecimento não compara rosto'),
+        now: () => at,
+        code: codes.actions,
+        faceRecognition: false,
+      ),
+    );
+    await t.pump();
+    expect(find.text('Insira seu código'), findsOneWidget);
+    expect(find.byKey(const ValueKey('digit-1')), findsOneWidget);
+    expect(find.text('Código'), findsOneWidget, reason: 'o código continua listado');
+    expect(find.text('Reconhecimento facial'), findsNothing);
+    expect(find.text('Olhe para a câmera'), findsNothing);
+    expect(find.text('Indisponível neste tablet'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
 }
