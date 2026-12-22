@@ -10,10 +10,14 @@ import 'web_device_http_transport.dart';
 /// o [timeout], o pedido é cancelado de verdade (AbortController), não só esquecido.
 Future<FetchResult> browserFetch(String method, String url, Map<String, String> headers, List<int>? body, Duration timeout) async {
   final abort = web.AbortController();
-  final timer = Timer(timeout, abort.abort);
+  var timedOut = false;
+  final timer = Timer(timeout, () {
+    timedOut = true;
+    abort.abort();
+  });
   try {
     final h = web.Headers();
-    headers.forEach(h.set);
+    headers.forEach((k, v) => h.set(k, v));
     final init = web.RequestInit(
       method: method,
       headers: h,
@@ -26,6 +30,10 @@ Future<FetchResult> browserFetch(String method, String url, Map<String, String> 
     final res = await web.window.fetch(url.toJS, init).toDart;
     final text = (await res.text().toDart).toDart;
     return FetchResult(status: res.status, body: text, header: (n) => res.headers.get(n));
+  } catch (_) {
+    // O cancelamento pelo prazo chega como AbortError: é tempo esgotado, não falta de rede.
+    if (timedOut) throw TimeoutException('fetch', timeout);
+    rethrow;
   } finally {
     timer.cancel();
   }

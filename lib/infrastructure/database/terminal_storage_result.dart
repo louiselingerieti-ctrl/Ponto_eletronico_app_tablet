@@ -14,6 +14,9 @@ enum StorageBlockReason {
   /// Armazenamento seguro indisponível.
   keyStoreUnavailable,
 
+  /// O navegador só guarda em memória (janela anônima): batida sumiria ao fechar.
+  volatileOnly,
+
   /// Falha ao abrir/migrar por outro motivo.
   openFailed,
 }
