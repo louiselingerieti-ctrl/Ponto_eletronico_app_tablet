@@ -77,7 +77,8 @@ Limitações aceitas:
 - **não use janela anônima**: o Chrome não deixa o site saber que é anônima, então o terminal abre, mas fechar a janela apaga a ativação e as batidas ainda não enviadas (o terminal só bloqueia quando o navegador não tem armazenamento nenhum);
 - a página precisa de internet para abrir: sem internet, uma batida feita com a página já aberta fica na fila, mas recarregar ou abrir a página sem internet não funciona;
 - iPad/iPhone (Safari): dados de site sem uso por 7 dias são apagados, a menos que o site esteja na tela inicial;
-- o navegador não avisa mudança de hora do aparelho: vale a hora do servidor;
+- o navegador não avisa mudança de hora do aparelho: a batida leva a hora do PC, conferida contra a do servidor (diferença acima de 30 s ou página recarregada sem contato = relógio "Incerto");
+- **quem mexe no PC vê o que o terminal vê**: no F12 do navegador aparecem o token do terminal e a lista de nomes e códigos (os rostos não: o servidor não manda o vetor para aparelho web). Com o token, alguém poderia mandar batidas em nome do terminal até ele vencer. Nos PCs do terminal, bloquear as ferramentas de desenvolvedor do Chrome (política `DeveloperToolsAvailability` = 2) e deixar só o terminal aberto; as batidas da web aparecem no portal com o aparelho "Navegador";
 - a chave fica no navegador, não no chip do aparelho (o servidor registra `hardwareBacked: false`).
 
 Build e teste locais:

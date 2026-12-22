@@ -61,6 +61,23 @@ Future<void> main() async {
     await db2.close();
   });
 
+  await check('banco: marca "inicializado" sumiu e o banco ficou → abre o mesmo, com os dados, e remarca', () async {
+    final name = 'selftest-marca-$run';
+    final first = await openWebTerminalStorage(credentials: _Creds(), name: name);
+    final db = (first as StorageOpened).database;
+    await DriftIncidentLog(db).record('FILA', at: DateTime.now());
+    await db.close();
+
+    final semMarca = _Creds(); // localStorage limpo à parte
+    final again = await openWebTerminalStorage(credentials: semMarca, name: name);
+    expectThat(again is StorageOpened, 'abriu: $again');
+    final db2 = (again as StorageOpened).database;
+    final n = await db2.customSelect("SELECT count(*) AS n FROM incidents WHERE code = 'FILA'").getSingle();
+    expectThat(n.read<int>('n') == 1, 'o que estava no banco continua lá (${n.data})');
+    expectThat(semMarca.initialized, 'remarcou');
+    await db2.close();
+  });
+
   await check('banco: inicializado e sumiu → databaseMissing (nunca recria calado)', () async {
     final creds = _Creds()..initialized = true;
     final r = await openWebTerminalStorage(credentials: creds, name: 'selftest-nunca-criado-$run');

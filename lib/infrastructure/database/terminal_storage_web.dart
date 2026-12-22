@@ -1,4 +1,7 @@
+import 'dart:js_interop';
+
 import 'package:drift/wasm.dart';
+import 'package:web/web.dart' as web;
 
 import '../../features/provisioning/application/ports/device_credential_store.dart';
 import 'app_database.dart';
@@ -34,13 +37,8 @@ Future<StorageOpenResult> openWebTerminalStorage({
   switch (decideWebStorage(exists: existing.isNotEmpty, initialized: initialized)) {
     case WebStorageAction.blockMissing:
       return const StorageBlocked(StorageBlockReason.databaseMissing);
-    case WebStorageAction.recreate:
-      // A marca só é gravada após criar+migrar; e a captura só é liberada depois
-      // dela. Logo, nenhum evento pode existir aqui.
-      for (final d in existing) {
-        await probe.deleteDatabase(d);
-      }
     case WebStorageAction.create || WebStorageAction.open:
+      // Nunca apaga um banco que existe: pode ter batida sem enviar.
       break;
   }
 
@@ -54,6 +52,12 @@ Future<StorageOpenResult> openWebTerminalStorage({
   if (isVolatileStorage(opened.chosenImplementation.name)) {
     await db.close();
     return StorageBlocked(StorageBlockReason.volatileOnly, opened.missingFeatures.map((f) => f.name).join(','));
+  }
+  final existingApis = [for (final d in existing) d.$1.name];
+  final chosenApi = opened.chosenImplementation.storageApi?.name;
+  if (isStrandedStorage(existingApis: existingApis, chosenApi: chosenApi)) {
+    await db.close();
+    return StorageBlocked(StorageBlockReason.openFailed, 'banco em ${existingApis.join(',')}, navegador ofereceu $chosenApi');
   }
   try {
     // Força abertura e migrações agora, não na 1ª marcação.
@@ -70,5 +74,14 @@ Future<StorageOpenResult> openWebTerminalStorage({
       return StorageBlocked(StorageBlockReason.keyStoreUnavailable, e);
     }
   }
+  _requestPersistence();
   return StorageOpened(db, createdNow: existing.isEmpty);
+}
+
+/// Pede ao navegador para não apagar os dados do site quando faltar disco.
+/// Sem esperar a resposta: o Firefox pode perguntar na tela.
+void _requestPersistence() {
+  try {
+    web.window.navigator.storage.persist().toDart.ignore();
+  } catch (_) {}
 }

@@ -20,13 +20,12 @@
 		Cross-Origin-Resource-Policy "same-origin"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
+		# Tudo conferido a cada carga (ETag barato): os arquivos do build não têm
+		# hash no nome, e misturar versões depois de uma publicação quebra a página.
+		Cache-Control "no-cache"
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-
-	# Arquivos que dizem qual versão carregar: sempre conferidos (cada publicação vale na hora).
-	@entry path / /index.html /flutter_bootstrap.js /flutter_service_worker.js /manifest.json /version.json
-	header @entry Cache-Control "no-cache"
 
 	@wasm path *.wasm
 	header @wasm Content-Type "application/wasm"

@@ -1,6 +1,5 @@
 // Serve um build web (padrão build/web) com os MESMOS headers do site
-// publicado, lidos de deploy/Caddyfile (bloco "header { ... }" e Cache-Control
-// dos arquivos de entrada). Para testar localmente sem Caddy/Docker.
+// publicado, lidos de deploy/Caddyfile (bloco "header { ... }"). Para testar localmente sem Caddy/Docker.
 //
 //   PORT=8080 PONTO_API_ORIGIN=http://localhost:3100 node tools/serve_web.mjs build/web
 import { createServer } from 'node:http';
@@ -23,17 +22,15 @@ export function caddyHeaders(text) {
     const m = line.trim().match(/^([A-Za-z-]+)\s+"(.*)"$/);
     if (m) headers[m[1]] = env(m[2]);
   }
-  const entry = text.match(/@entry path (.+)\n/)[1].trim().split(/\s+/);
-  return { headers, entry };
+  return { headers };
 }
 
-const { headers, entry } = caddyHeaders(readFileSync(join(here, '..', 'deploy', 'Caddyfile'), 'utf8').replace(/\r\n/g, '\n'));
+const { headers } = caddyHeaders(readFileSync(join(here, '..', 'deploy', 'Caddyfile'), 'utf8').replace(/\r\n/g, '\n'));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.onnx': 'application/octet-stream', '.txt': 'text/plain', '.frag': 'application/octet-stream', '.bin': 'application/octet-stream' };
 
 createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
-  if (entry.includes(url.pathname)) res.setHeader('Cache-Control', 'no-cache');
   let file = join(root, decodeURIComponent(url.pathname));
   if (!file.startsWith(root)) return void res.writeHead(403).end();
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
