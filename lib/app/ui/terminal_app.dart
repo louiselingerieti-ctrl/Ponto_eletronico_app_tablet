@@ -10,6 +10,7 @@ import '../terminal_controller.dart';
 import 'activation_screen.dart';
 import 'face_camera.dart';
 import 'face_camera_factory.dart';
+import 'install_app.dart';
 import 'photo_light.dart';
 import 'punch_screen.dart';
 import 'settings_pin_gate.dart';
@@ -83,17 +84,34 @@ class ReadyHome extends StatefulWidget {
 
 class _ReadyHomeState extends State<ReadyHome> {
   final _cameraKey = GlobalKey();
+  final _install = createInstallApp();
+
+  @override
+  void initState() {
+    super.initState();
+    // O app instalado e esta aba não rodam juntos (uma janela só por terminal).
+    _install?.onInstalled = () {
+      if (mounted) _say('App instalado. Daqui em diante, abra pelo ícone e deixe só uma janela do terminal aberta.');
+    };
+  }
+
+  @override
+  void dispose() {
+    _install?.onInstalled = null;
+    super.dispose();
+  }
 
   Widget _camera(FrameHandler onFrame) => buildFaceCamera(key: _cameraKey, engine: widget.face.engine, onFrame: onFrame, light: photoLight);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([widget.face, if (widget.updates != null) widget.updates!]),
+        listenable: Listenable.merge([widget.face, if (widget.updates != null) widget.updates!, if (_install != null) _install.available]),
         builder: (context, _) {
           final f = widget.face;
           return PunchScreen(
             updateReady: widget.updates?.readyVersion,
             onUpdate: widget.updates == null ? null : _installUpdate,
+            onInstall: (_install?.available.value ?? false) ? _install!.prompt : null,
             state: widget.state,
             rosterCount: f.rosterCount,
             engine: f.status,

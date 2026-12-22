@@ -47,6 +47,7 @@ class PunchScreen extends StatefulWidget {
     this.onKeepScreenOn = setKeepScreenOn,
     this.updateReady,
     this.onUpdate,
+    this.onInstall,
     this.faceRecognition = true,
   });
 
@@ -79,6 +80,9 @@ class PunchScreen extends StatefulWidget {
 
   /// Toque em "Atualizar": abre o instalador do Android.
   final VoidCallback? onUpdate;
+
+  /// "Instalar app" no navegador do computador. Null = sem o botão (sempre no APK).
+  final VoidCallback? onInstall;
 
   /// Liga/desliga "manter a tela ligada" (botão na faixa do topo). Null = sem o botão.
   final Future<void> Function(bool on)? onKeepScreenOn;
@@ -195,6 +199,8 @@ class _PunchScreenState extends State<PunchScreen> {
         trailing: [
           connection,
           if (widget.updateReady != null && widget.onUpdate != null) _UpdateAction(version: widget.updateReady!, onTap: widget.onUpdate!),
+          // Janela estreita: não cabe sem apertar a situação da conexão.
+          if (widget.onInstall != null && MediaQuery.sizeOf(context).width >= 840) _InstallAction(onTap: widget.onInstall!),
           if (widget.onKeepScreenOn != null) _KeepAwakeAction(on: _keepAwake, onTap: _toggleKeepAwake),
           if (widget.onSettings != null) _SettingsAction(onTap: widget.onSettings!),
         ],
@@ -463,6 +469,54 @@ class _UpdateAction extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text('Atualizar', style: tText(16, weight: 700, color: c.navText)),
               ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Instalar app" na faixa do topo (só no navegador do computador). Quando o
+/// texto não cabe ao lado do nome da empresa, fica só o ícone.
+class _InstallAction extends StatelessWidget {
+  const _InstallAction({required this.onTap});
+  final VoidCallback onTap;
+
+  static const _label = 'Instalar app';
+  static const _widthWithText = 170.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TerminalColors.of(context);
+    final icon = Icon(Icons.download, color: c.onOrange, size: 22);
+    return LayoutBuilder(
+      builder: (context, box) => Semantics(
+        button: true,
+        label: _label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Tooltip(
+          message: 'Instalar o terminal neste computador',
+          child: Material(
+            color: c.orange,
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(24),
+              child: box.maxWidth < _widthWithText
+                  ? SizedBox(width: 48, height: 48, child: icon)
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          icon,
+                          const SizedBox(width: 8),
+                          Flexible(child: Text(_label, maxLines: 1, overflow: TextOverflow.ellipsis, style: tText(16, weight: 700, color: c.onOrange))),
+                        ]),
+                      ),
+                    ),
             ),
           ),
         ),
