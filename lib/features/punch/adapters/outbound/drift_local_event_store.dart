@@ -1,6 +1,6 @@
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
-import 'package:sqlite3/sqlite3.dart' show SqliteException;
+import 'package:sqlite3/common.dart' show SqliteException;
 
 import '../../../../infrastructure/database/app_database.dart';
 import '../../../sync/domain/sync_state.dart';

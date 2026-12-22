@@ -1,3 +1,7 @@
+import 'package:web/web.dart' as web;
+
+import '../../features/activation/adapters/outbound/secure_storage_profile_store.dart';
+import '../../features/activation/adapters/outbound/web_crypto_device_key.dart';
 import '../../features/activation/application/ports/device_key.dart';
 import '../../features/activation/application/ports/device_profile_store.dart';
 import '../../features/device_health/adapters/outbound/drift_device_health_stores.dart';
@@ -9,6 +13,8 @@ import '../../infrastructure/database/terminal_storage_web.dart';
 import '../../infrastructure/database/web_instance_lock.dart';
 import '../../shared/storage/prefs_store.dart';
 import '../app_updates.dart';
+import 'browser_label.dart';
+import 'secure_storage_bytes_slot.dart';
 import 'terminal_platform.dart';
 import 'web_prefs_store.dart';
 
@@ -23,7 +29,7 @@ class WebTerminalPlatform implements TerminalPlatform {
   String get os => 'web';
 
   @override
-  Future<({String? model, int? sdkInt})> describe() async => (model: null, sdkInt: null);
+  Future<({String? model, int? sdkInt})> describe() async => (model: browserLabel(web.window.navigator.userAgent), sdkInt: null);
 
   @override
   Future<InstanceGuard?> acquireInstance() => WebInstanceLock.tryAcquire('ponto-terminal');
@@ -38,10 +44,10 @@ class WebTerminalPlatform implements TerminalPlatform {
   Future<StorageOpenResult> openStorage(DeviceCredentialStore credentials) => openWebTerminalStorage(credentials: credentials);
 
   @override
-  DeviceKey get deviceKey => throw UnimplementedError('chave do terminal web: próxima etapa');
+  late final DeviceKey deviceKey = WebCryptoDeviceKey();
 
   @override
-  DeviceProfileStore get profiles => throw UnimplementedError('perfil do terminal web: próxima etapa');
+  late final DeviceProfileStore profiles = SecureStorageProfileStore(logo: SecureStorageBytesSlot('company_logo'));
 
   @override
   ClockSignalSource clockSignals(void Function(String code) onFallback) => DartClockSignalSource();

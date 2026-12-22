@@ -1,16 +1,25 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
 
 import 'package:ponto_terminal/app/platform/web_prefs_store.dart';
 import 'package:ponto_terminal/features/activation/adapters/outbound/browser_fetch.dart';
+import 'package:ponto_terminal/features/activation/adapters/outbound/web_crypto_device_key.dart';
 import 'package:ponto_terminal/features/activation/adapters/outbound/web_device_http_transport.dart';
+import 'package:ponto_terminal/features/activation/adapters/outbound/web_key_store.dart';
 import 'package:ponto_terminal/features/activation/application/ports/device_api.dart';
+import 'package:ponto_terminal/features/activation/domain/device_assertion.dart';
 import 'package:ponto_terminal/features/device_health/adapters/outbound/drift_device_health_stores.dart';
 import 'package:ponto_terminal/features/provisioning/application/ports/device_credential_store.dart';
 import 'package:ponto_terminal/infrastructure/database/terminal_storage_result.dart';
 import 'package:ponto_terminal/infrastructure/database/terminal_storage_web.dart';
 import 'package:ponto_terminal/infrastructure/database/web_instance_lock.dart';
 
+import 'es256_verify.dart';
 import 'selftest.dart';
 
 /// Marca "inicializado" em memória (o teste não mexe no armazenamento seguro de verdade).
@@ -105,6 +114,36 @@ Future<void> main() async {
     } on DeviceApiFailure catch (f) {
       expectThat(f.kind == DeviceApiFailureKind.network && f.code == 'fetch', 'falha ${f.kind} ${f.code}');
     }
+  });
+
+  await check('chave do terminal: a mesma depois de recarregar (outro objeto, mesmo IndexedDB)', () async {
+    final db = 'selftest-keys-$run';
+    final a = await WebCryptoDeviceKey(database: db).ensure();
+    final again = await WebCryptoDeviceKey(database: db).ensure();
+    final b = await WebCryptoDeviceKey(database: db).ensure();
+    expectThat(a.publicKey.x == b.publicKey.x && a.publicKey.y == b.publicKey.y && again.publicKey.x == a.publicKey.x, 'mesma JWK');
+    expectThat(base64Url.decode(base64Url.normalize(a.publicKey.x)).length == 32 && base64Url.decode(base64Url.normalize(a.publicKey.y)).length == 32, 'x e y com 32 bytes');
+    expectThat(!a.hardwareBacked, 'hardwareBacked = false no navegador');
+    final other = await WebCryptoDeviceKey(database: '$db-outro').ensure();
+    expectThat(other.publicKey.x != a.publicKey.x, 'outro banco = outra chave');
+  });
+
+  await check('chave do terminal: assinatura r‖s de 64 bytes que outra implementação confere', () async {
+    final key = WebCryptoDeviceKey(database: 'selftest-keys-$run');
+    final info = await key.ensure();
+    final input = DeviceAssertion.signingInput(deviceId: 'dev-selftest', now: DateTime.now(), jti: 'jti-selftest-0000001');
+    final sig = await key.sign(Uint8List.fromList(utf8.encode(input)));
+    expectThat(sig.length == 64, '64 bytes (${sig.length})');
+    expectThat(verifyEs256(info.publicKey, utf8.encode(input), sig), 'pointycastle confere a assinatura');
+    expectThat(!verifyEs256(info.publicKey, utf8.encode('$input.'), sig), 'texto alterado não confere');
+    expectThat(DeviceAssertion.compact(input, sig).split('.').length == 3, 'JWS compacto');
+  });
+
+  await check('chave do terminal: a privada não sai do navegador (não exportável)', () async {
+    await WebCryptoDeviceKey(database: 'selftest-keys-$run').ensure();
+    final pair = (await WebKeyStore('selftest-keys-$run').read(WebCryptoDeviceKey.entry))! as JSObject;
+    expectThat(!pair.getProperty<web.CryptoKey>('privateKey'.toJS).extractable, 'privada com extractable = false');
+    expectThat(pair.getProperty<web.CryptoKey>('publicKey'.toJS).extractable, 'pública exportável');
   });
 
   publish();
