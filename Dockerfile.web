@@ -1,0 +1,33 @@
+# Versão web do terminal de ponto (Railway). Mesmo código do APK.
+#   docker build -f Dockerfile.web -t terminal-web .
+#   docker run -e PORT=8080 -p 8080:8080 terminal-web
+#
+# Estágio 1: Flutter 3.47.9 (o mesmo do APK), clonado na tag e conferido pelo
+# commit, porque não há imagem pronta dessa versão. Os arquivos de fora
+# (modelos e wasm) vêm dos scripts, todos conferidos por SHA-256.
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git curl ca-certificates unzip xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+RUN git clone --depth 1 --branch 3.47.9 https://github.com/flutter/flutter.git /opt/flutter \
+ && test "$(git -C /opt/flutter rev-parse HEAD)" = c197ca5199e9ee5661e865596c9c07294dfab51c
+ENV PATH=/opt/flutter/bin:$PATH
+RUN flutter config --no-analytics --no-cli-animations && flutter precache --web
+
+WORKDIR /app
+COPY . .
+RUN bash tools/fetch_models.sh && bash tools/fetch_web_assets.sh
+ARG PONTO_API_BASE_URL=https://api-ponto.margemshop.com.br
+RUN flutter pub get \
+ && flutter build web --release --no-web-resources-cdn --dart-define=PONTO_API_BASE_URL=$PONTO_API_BASE_URL \
+ # O reconhecimento facial (SFace) não roda no navegador: o modelo não vai para o site.
+ && rm -f build/web/assets/assets/models/face_recognition_* \
+ && test -f build/web/sqlite3.wasm && test -f build/web/drift_worker.js \
+ && test -f build/web/ort/ort.wasm.min.js && test -f build/web/face/ponto_face.js \
+ && test -f build/web/assets/assets/models/face_detection_yunet_2023mar.onnx
+
+# Estágio 2: só os arquivos do site, servidos pelo Caddy em :$PORT (a Railway
+# cuida do https). Headers de segurança em deploy/Caddyfile.
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/build/web /srv

@@ -1,0 +1,35 @@
+# Site do terminal web. Variáveis: PORT (a Railway define), PONTO_API_ORIGIN
+# (endereço da API liberado no CSP) e SITE_ROOT (pasta do build; /srv na imagem).
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:8080} {
+	root * {$SITE_ROOT:/srv}
+	encode zstd gzip
+
+	header {
+		# Só o próprio site e a API. wasm-unsafe-eval: CanvasKit, sqlite3 e onnxruntime são WebAssembly.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' {$PONTO_API_ORIGIN:https://api-ponto.margemshop.com.br}; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+		Permissions-Policy "camera=(self), screen-wake-lock=(self), microphone=(), geolocation=()"
+		# Isolamento: libera o banco no OPFS (drift) e vários núcleos para a detecção.
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Embedder-Policy "require-corp"
+		Cross-Origin-Resource-Policy "same-origin"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Arquivos que dizem qual versão carregar: sempre conferidos (cada publicação vale na hora).
+	@entry path / /index.html /flutter_bootstrap.js /flutter_service_worker.js /manifest.json /version.json
+	header @entry Cache-Control "no-cache"
+
+	@wasm path *.wasm
+	header @wasm Content-Type "application/wasm"
+
+	file_server
+}
