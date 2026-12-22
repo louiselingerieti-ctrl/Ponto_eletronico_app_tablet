@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import '../../application/ports/device_api.dart';
+import 'default_device_http_transport.dart';
+import 'device_http_transport.dart';
 import '../../../face/application/ports/face_api.dart';
 import '../../../face/domain/roster.dart';
 import '../../../sync/application/ports/events_api.dart';
@@ -15,12 +16,13 @@ import '../../domain/settings_pin.dart';
 /// Só HTTPS, salvo o próprio computador ou o emulador (10.0.2.2) em desenvolvimento.
 /// Cookie e sessão humana nunca são usados: só `Authorization: Bearer <token do terminal>`.
 class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
-  HttpDeviceApi(String baseUrl, {HttpClient? client, this.timeout = const Duration(seconds: 15)})
+  /// [transport] padrão: dart:io no Android, fetch no navegador (import condicional).
+  HttpDeviceApi(String baseUrl, {DeviceHttpTransport? transport, this.timeout = const Duration(seconds: 15)})
       : _base = _validated(baseUrl),
-        _client = client ?? (HttpClient()..connectionTimeout = const Duration(seconds: 10));
+        _transport = transport ?? createDefaultDeviceHttpTransport();
 
   final Uri _base;
-  final HttpClient _client;
+  final DeviceHttpTransport _transport;
   final Duration timeout;
 
   static Uri _validated(String raw) {
@@ -33,23 +35,12 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
     return u;
   }
 
-  void close() => _client.close(force: true);
+  void close() => _transport.close();
 
+  /// Última hora do servidor (header `Date`); resposta sem ele mantém a anterior.
   DateTime? _serverDate;
   @override
   DateTime? get lastServerDate => _serverDate;
-
-  /// Header `Date` tem resolução de 1 s: suficiente perto da tolerância de 5 min do servidor.
-  void _learnServerClock(String? dateHeader) {
-    if (dateHeader == null) return;
-    try {
-      _serverDate = HttpDate.parse(dateHeader);
-    } on HttpException {
-      // header ilegível: mantém a estimativa anterior
-    } on FormatException {
-      // idem
-    }
-  }
 
   // ---------------------------------------------------------------- rotas
   @override
@@ -225,34 +216,20 @@ class HttpDeviceApi implements DeviceApi, FaceApi, EventsApi {
 
   // ------------------------------------------------------------- transporte
   Future<Map<String, dynamic>> _call(String method, String path, {Map<String, Object?>? body, String? bearer, Map<String, String>? query}) async {
-    final int status;
-    final String text;
-    final String? requestId, retryAfter;
-    try {
-      final req = await _client.openUrl(method, _base.replace(path: path, queryParameters: query == null || query.isEmpty ? null : query)).timeout(timeout);
-      req.headers
-        ..set(HttpHeaders.acceptHeader, 'application/json')
-        ..set('x-contract-version', '1');
-      if (bearer != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
-      if (body != null) {
-        req.headers.contentType = ContentType.json;
-        req.add(utf8.encode(jsonEncode(body)));
-      }
-      final res = await req.close().timeout(timeout);
-      status = res.statusCode;
-      _learnServerClock(res.headers.value(HttpHeaders.dateHeader));
-      requestId = res.headers.value('x-request-id');
-      retryAfter = res.headers.value('retry-after');
-      text = await res.transform(utf8.decoder).join().timeout(timeout);
-    } on SocketException {
-      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'socket');
-    } on HandshakeException {
-      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'tls');
-    } on TimeoutException {
-      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'timeout');
-    } on HttpException {
-      throw const DeviceApiFailure(DeviceApiFailureKind.network, code: 'http');
-    }
+    final res = await _transport.send(
+      method,
+      _base.replace(path: path, queryParameters: query == null || query.isEmpty ? null : query),
+      headers: {
+        'accept': 'application/json',
+        'x-contract-version': '1',
+        if (bearer != null) 'authorization': 'Bearer $bearer',
+        if (body != null) 'content-type': 'application/json; charset=utf-8',
+      },
+      body: body == null ? null : utf8.encode(jsonEncode(body)),
+      timeout: timeout,
+    );
+    if (res.date != null) _serverDate = res.date;
+    final status = res.status, text = res.body, requestId = res.requestId, retryAfter = res.retryAfter;
 
     Object? decoded;
     try {
