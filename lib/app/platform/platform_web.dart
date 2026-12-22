@@ -4,7 +4,7 @@ import '../../features/activation/adapters/outbound/secure_storage_profile_store
 import '../../features/activation/adapters/outbound/web_crypto_device_key.dart';
 import '../../features/activation/application/ports/device_key.dart';
 import '../../features/activation/application/ports/device_profile_store.dart';
-import '../../features/device_health/adapters/outbound/drift_device_health_stores.dart';
+import '../../features/device_health/adapters/outbound/session_clock_signal_source.dart';
 import '../../features/device_health/application/ports/device_health_ports.dart';
 import '../../features/provisioning/adapters/outbound/secure_storage_credential_store.dart';
 import '../../features/provisioning/application/ports/device_credential_store.dart';
@@ -50,7 +50,7 @@ class WebTerminalPlatform implements TerminalPlatform {
   late final DeviceProfileStore profiles = SecureStorageProfileStore(logo: SecureStorageBytesSlot('company_logo'));
 
   @override
-  ClockSignalSource clockSignals(void Function(String code) onFallback) => DartClockSignalSource();
+  ClockSignalSource clockSignals(void Function(String code) onFallback) => SessionClockSignalSource(monotonicMs: () => web.window.performance.now().floor());
 
   @override
   bool get faceRecognition => false;

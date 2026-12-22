@@ -73,7 +73,9 @@ Na web, nesta primeira entrega:
 Limitações aceitas:
 
 - limpar os dados do navegador apaga a ativação e as batidas ainda não enviadas; o terminal precisa ser ativado de novo;
-- o banco no navegador não é cifrado como o do tablet; janela anônima não guarda dados, e por isso o terminal não abre nela;
+- o banco no navegador não é cifrado como o do tablet;
+- **não use janela anônima**: o Chrome não deixa o site saber que é anônima, então o terminal abre, mas fechar a janela apaga a ativação e as batidas ainda não enviadas (o terminal só bloqueia quando o navegador não tem armazenamento nenhum);
+- a página precisa de internet para abrir: sem internet, uma batida feita com a página já aberta fica na fila, mas recarregar ou abrir a página sem internet não funciona;
 - iPad/iPhone (Safari): dados de site sem uso por 7 dias são apagados, a menos que o site esteja na tela inicial;
 - o navegador não avisa mudança de hora do aparelho: vale a hora do servidor;
 - a chave fica no navegador, não no chip do aparelho (o servidor registra `hardwareBacked: false`).
