@@ -68,6 +68,7 @@ Na web, nesta primeira entrega:
 - **ativação** pelo código do portal (chave P-256 do WebCrypto, não exportável, guardada no navegador); no portal, o aparelho aparece como "Navegador · Chrome 131";
 - **ponto por código + foto**, com a mesma regra de um rosto no quadro (só o detector YuNet roda no navegador, pelo onnxruntime-web);
 - **fila sem internet**, PIN das Configurações, tela sempre acesa e **uma aba só** (a segunda aba abre em manutenção);
+- **"Instalar app"** na faixa do topo, só no computador (Chrome/Edge) e depois de ativado: abre a instalação do próprio navegador e o terminal ganha ícone e janela próprios; some depois de instalado. O Chrome só libera depois de um clique e uns 30 s na página. Mesmo instalado, precisa de internet para abrir;
 - **sem reconhecimento facial** (a opção de rosto não aparece; o modelo SFace nem vai para o site) e **sem "Atualizar"** (cada publicação já vale ao recarregar a página).
 
 Limitações aceitas:
