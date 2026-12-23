@@ -20,7 +20,7 @@ Future<void> main() async {
   if (!kIsWeb && shortestSide >= 600) {
     await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
   }
-  runApp(const TerminalApp(home: BootingHome()));
+  runApp(const TerminalApp(home: BootingHome(message: kIsWeb ? 'Abrindo o terminal…' : null)));
 
   final BootResult boot;
   try {

@@ -18,8 +18,14 @@
 
   <title>Terminal de ponto</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Aviso enquanto o Flutter baixa; ele cobre isto ao abrir. Cores de lib/app/ui/theme.dart (bg e sub). -->
+  <style>
+    #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #F4F5F7; color: #5B6070; font: 600 20px system-ui, sans-serif; }
+    @media (prefers-color-scheme: dark) { #boot { background: #141518; color: #A4A9B5; } }
+  </style>
 </head>
 <body style="background:#0D0E0E">
+  <div id="boot">Abrindo o terminal…</div>
   <!-- Detecção de rosto na foto do ponto por código (arquivos do próprio site; nada de CDN). -->
   <script src="ort/ort.wasm.min.js"></script>
   <script src="face/ponto_face.js"></script>

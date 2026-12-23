@@ -229,10 +229,16 @@ class MaintenanceHome extends StatelessWidget {
   Widget build(BuildContext context) => BlockedScreen(state: Maintenance(code));
 }
 
-/// Primeiro quadro, enquanto o armazenamento cifrado abre.
+/// Primeiro quadro, enquanto o armazenamento cifrado abre. No navegador recebe
+/// [message], igual ao aviso do web/index.html; no Android fica vazio.
 class BootingHome extends StatelessWidget {
-  const BootingHome({super.key});
+  const BootingHome({super.key, this.message});
+  final String? message;
 
   @override
-  Widget build(BuildContext context) => const Center(child: SizedBox.shrink());
+  Widget build(BuildContext context) {
+    final text = message;
+    if (text == null) return const Center(child: SizedBox.shrink());
+    return Center(child: Text(text, style: tText(20, weight: 600, color: TerminalColors.of(context).sub)));
+  }
 }
