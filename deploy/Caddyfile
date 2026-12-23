@@ -8,6 +8,7 @@
 
 :{$PORT:8080} {
 	root * {$SITE_ROOT:/srv}
+	# Só para o que não veio comprimido do build (ver file_server, no fim).
 	encode zstd gzip
 
 	header {
@@ -30,5 +31,8 @@
 	@wasm path *.wasm
 	header @wasm Content-Type "application/wasm"
 
-	file_server
+	# Arquivos .zst/.gz gerados por tools/compress_web.sh no build.
+	file_server {
+		precompressed zstd gzip
+	}
 }
